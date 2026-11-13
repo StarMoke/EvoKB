@@ -47,37 +47,25 @@ def upload_corpus(corpus_dir: str, kb_name: str = "Day5 实验") -> str:
             return None
 
         # 3. 上传所有文档
+        vector_store = VectorStore()
+        vector_store.ensure_collections(kb.id)  # 文档集合 + 经验集合占位
+
         doc_count = 0
         chunk_count = 0
-        vector_store = VectorStore()
 
         for md_file in sorted(ingest_dir.glob("*.md")):
             try:
                 print(f"\nProcess: {md_file.name}")
 
-                # 摄取文档（提取 + 切分 + 入库）
+                # 摄取文档（提取 + 切分 + 写 SQLite）
                 doc_id = ingest_document(kb.id, str(md_file), md_file.name)
                 doc_count += 1
 
-                # 读取 chunk 并添加到向量库
-                from app.db.models import Chunk
-                chunks = db.query(Chunk).filter(Chunk.document_id == doc_id).all()
-                chunk_count += len(chunks)
+                # 写入向量库并回写 chunks.vector_id
+                n = vector_store.add_document_chunks(kb.id, doc_id)
+                chunk_count += n
 
-                vector_store.add_chunks(kb.id, [
-                    {
-                        "id": c.id,
-                        "content": c.content,
-                        "metadata": {
-                            "document_id": c.document_id,
-                            "sequence": c.sequence,
-                            "file_name": md_file.name
-                        }
-                    }
-                    for c in chunks
-                ])
-
-                print(f"  [OK] Upload: {len(chunks)} chunks")
+                print(f"  [OK] Upload: {n} chunks")
 
             except Exception as e:
                 print(f"  [ERROR] Upload failed: {e}")
@@ -88,6 +76,8 @@ def upload_corpus(corpus_dir: str, kb_name: str = "Day5 实验") -> str:
         print(f"  Docs: {doc_count}")
         print(f"  Chunks: {chunk_count}")
         print(f"{'='*60}")
+
+        vector_store.consistency_check(kb.id)
 
         return kb.id
 

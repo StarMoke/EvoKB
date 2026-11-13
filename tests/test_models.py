@@ -1,7 +1,6 @@
 import uuid
-from sqlalchemy.orm import Session
 
-from app.db.models import KnowledgeBase, Base
+from app.db.models import Base, KnowledgeBase
 from app.db.session import engine
 
 

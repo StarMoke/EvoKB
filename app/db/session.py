@@ -1,8 +1,6 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.config import settings
-
 # SQLite 数据库 URL（存到 D 盘）
 DATABASE_URL = "sqlite:///D:/evokb/evokb.db"
 

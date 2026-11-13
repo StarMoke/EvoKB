@@ -1,15 +1,14 @@
-import uuid
 import shutil
+import uuid
 from pathlib import Path
-from typing import List
 
-from fastapi import APIRouter, UploadFile, HTTPException
+from fastapi import APIRouter, HTTPException, UploadFile
 from pydantic import BaseModel
 
 from app.db.models import KnowledgeBase
 from app.db.session import SessionLocal
-from app.ingest.loader import ingest_document
 from app.index.vector_store import VectorStore
+from app.ingest.loader import ingest_document
 
 router = APIRouter(prefix="/api", tags=["knowledge_base"])
 

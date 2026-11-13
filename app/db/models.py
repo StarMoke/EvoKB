@@ -1,8 +1,9 @@
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, Text, Integer, ForeignKey, Index
+
+from sqlalchemy import Column, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import declarative_base, relationship
 
-from app.db.enums import DocumentStatus, ChunkStatus
+from app.db.enums import ChunkStatus, DocumentStatus
 
 Base = declarative_base()
 

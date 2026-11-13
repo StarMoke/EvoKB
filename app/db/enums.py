@@ -1,5 +1,6 @@
 from enum import Enum
 
+
 class ExperienceStatus(str, Enum):
     """经验状态"""
     CANDIDATE = "candidate"

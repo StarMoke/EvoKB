@@ -1,8 +1,8 @@
 import uuid
 from typing import Dict, List
 
-from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
+from langchain_core.prompts import ChatPromptTemplate
 
 from app.db.models import QARecord
 from app.db.session import SessionLocal

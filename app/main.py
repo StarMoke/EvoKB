@@ -1,8 +1,8 @@
 from fastapi import FastAPI
 
-from app.config import settings
 from app.api.kb import router as kb_router
 from app.api.qa import router as qa_router
+from app.config import settings
 
 app = FastAPI(title=settings.app_name)
 
