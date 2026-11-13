@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy import Column, String, Text, Integer, ForeignKey, Index
 from sqlalchemy.orm import declarative_base, relationship
 
@@ -14,7 +14,7 @@ class KnowledgeBase(Base):
     id = Column(String, primary_key=True)
     name = Column(String(200), nullable=False)
     description = Column(Text)
-    created_at = Column(String, default=lambda: datetime.now(datetime.UTC).isoformat())
+    created_at = Column(String, default=lambda: datetime.now(timezone.utc).isoformat())
 
     # 关联
     documents = relationship("Document", back_populates="kb", cascade="all, delete-orphan")
@@ -30,8 +30,8 @@ class Document(Base):
     file_type = Column(String(50))
     status = Column(String(20), default=DocumentStatus.PENDING.value)
     version = Column(Integer, default=1)
-    created_at = Column(String, default=lambda: datetime.now(datetime.UTC).isoformat())
-    updated_at = Column(String, default=lambda: datetime.now(datetime.UTC).isoformat())
+    created_at = Column(String, default=lambda: datetime.now(timezone.utc).isoformat())
+    updated_at = Column(String, default=lambda: datetime.now(timezone.utc).isoformat())
 
     # 关联
     kb = relationship("KnowledgeBase", back_populates="documents")
@@ -56,7 +56,7 @@ class Chunk(Base):
     sequence = Column(Integer, default=0)  # 小节内序号
     status = Column(String(20), default=ChunkStatus.ACTIVE.value)
     vector_id = Column(String)  # Chroma 里的 id
-    created_at = Column(String, default=lambda: datetime.now(datetime.UTC).isoformat())
+    created_at = Column(String, default=lambda: datetime.now(timezone.utc).isoformat())
 
     # 关联
     document = relationship("Document", back_populates="chunks")
@@ -79,7 +79,7 @@ class QARecord(Base):
     retrieved_chunks = Column(Text)  # JSON 字符串，存引用列表
     confidence = Column(Integer, default=0)  # 0-100
     is_gap = Column(Integer, default=0)  # 0/1 (SQLite 用整数模拟布尔)
-    created_at = Column(String, default=lambda: datetime.now(datetime.UTC).isoformat())
+    created_at = Column(String, default=lambda: datetime.now(timezone.utc).isoformat())
 
     __table_args__ = (
         Index("idx_qa_kb", "kb_id"),
@@ -100,7 +100,7 @@ class KnowledgeGap(Base):
     count = Column(Integer, default=1)
     status = Column(String(20), default="open")  # open / resolved
     resolved_by = Column(String(50))  # new_document / manual / experience_injected
-    created_at = Column(String, default=lambda: datetime.now(datetime.UTC).isoformat())
+    created_at = Column(String, default=lambda: datetime.now(timezone.utc).isoformat())
 
     __table_args__ = (
         Index("idx_gap_kb_cluster", "kb_id", "cluster_id"),
@@ -132,7 +132,7 @@ class Experience(Base):
     verified_by = Column(String(200))
     verified_at = Column(String)
     deprecated_at = Column(String)
-    created_at = Column(String, default=lambda: datetime.now(datetime.UTC).isoformat())
+    created_at = Column(String, default=lambda: datetime.now(timezone.utc).isoformat())
 
     __table_args__ = (
         Index("idx_exp_kb_status", "kb_id", "status"),
@@ -150,7 +150,7 @@ class StatusChange(Base):
     to_status = Column(String(50), nullable=False)
     trigger = Column(String(100))  # manual_review / document_update / reject
     operator = Column(String(200))
-    created_at = Column(String, default=lambda: datetime.now(datetime.UTC).isoformat())
+    created_at = Column(String, default=lambda: datetime.now(timezone.utc).isoformat())
 
     __table_args__ = (
         Index("idx_change_exp", "experience_id"),
@@ -166,8 +166,8 @@ class InjectionTask(Base):
     injection_key = Column(String(200), unique=True, nullable=False)  # 幂等键
     status = Column(String(20), default="pending")
     retry_count = Column(Integer, default=0)
-    created_at = Column(String, default=lambda: datetime.now(datetime.UTC).isoformat())
-    updated_at = Column(String, default=lambda: datetime.now(datetime.UTC).isoformat())
+    created_at = Column(String, default=lambda: datetime.now(timezone.utc).isoformat())
+    updated_at = Column(String, default=lambda: datetime.now(timezone.utc).isoformat())
 
     __table_args__ = (
         Index("idx_injection_status", "status"),
@@ -184,7 +184,7 @@ class Evaluation(Base):
     metric = Column(String(100))  # faithfulness / answer_relevancy 等
     score = Column(Integer)  # 0-100
     tool = Column(String(50))  # ragas
-    created_at = Column(String, default=lambda: datetime.now(datetime.UTC).isoformat())
+    created_at = Column(String, default=lambda: datetime.now(timezone.utc).isoformat())
 
     __table_args__ = (
         Index("idx_eval_target", "target_type", "target_id"),
