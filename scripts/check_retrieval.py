@@ -18,16 +18,18 @@ from app.db.models import Chunk  # noqa: E402
 from app.db.session import SessionLocal  # noqa: E402
 from app.index.vector_store import VectorStore  # noqa: E402
 
-# (问题, 期望命中的文档关键词, 是否为缺口)
+# (问题, 期望命中的文档名关键词, 是否为缺口)
+# 命中判定看「文档名」，不看 chunk 正文：正文措辞千变万化，文档名才是稳定的归属信号。
 TEST_CASES = [
-    ("一线城市经济舱机票标准是多少？", "差旅", False),
-    ("员工迟到 10 分钟会扣多少工资？", "考勤", False),
-    ("年假有几天？", "考勤", False),
-    ("怎么申请 IT 账号？", "IT账号", False),
-    ("出差住宿费超标了怎么处理？", "差旅", False),
+    ("一线城市经济舱机票标准是多少？", "HR-2024-001", False),
+    ("员工迟到 10 分钟会扣多少工资？", "HR-2024-003", False),
+    ("年假有几天？", "HR-2024-003", False),
+    ("怎么申请 IT 账号？", "IT-2024-001", False),
+    ("出差住宿费超标了怎么处理？", "HR-2024-001", False),
+    # 加班/调休规则库里确实有（HR-2024-003 第四章），属于可答题，不是缺口
+    ("加班超过几个小时才能申请调休？", "HR-2024-003", False),
     # 缺口类：内容只在 heldout 里，库里没有
-    ("加班超过几个小时才能申请调休？", "加班", True),
-    ("P3 等级的年薪范围是多少？", "薪酬", True),
+    ("P3 等级的年薪范围是多少？", "HR-2024-005", True),
 ]
 
 
@@ -52,22 +54,23 @@ def main(kb_id: str, top_k: int = 5):
             max_sim = 1 - min(r["distance"] for r in results)
             (gap_max_sims if is_gap else normal_max_sims).append(max_sim)
 
+            top3 = []
             for i, r in enumerate(results[:3], 1):
                 chunk = db.query(Chunk).filter(Chunk.id == r["id"]).first()
                 header = chunk.header_path if chunk else ""
                 doc_name = chunk.document.name if chunk and chunk.document else ""
+                top3.append(doc_name)
                 sim = 1 - r["distance"]
                 print(f"  {i}. sim={sim:.3f} | {doc_name} | {header}")
                 print(f"     {r['content'][:60].replace(chr(10), ' ')}...")
 
             if not is_gap:
                 total += 1
-                joined = " ".join(r["content"] for r in results[:3])
-                if expect in joined:
+                if any(expect in name for name in top3):
                     hit += 1
-                    print(f"  [OK] 命中预期关键词: {expect}")
+                    print(f"  [OK] top3 命中预期文档: {expect}")
                 else:
-                    print(f"  [MISS] 未命中预期关键词: {expect}")
+                    print(f"  [MISS] top3 未命中预期文档: {expect}")
 
         print(f"\n{'=' * 66}")
         print("检索精度汇总")

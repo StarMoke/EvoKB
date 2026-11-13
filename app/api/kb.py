@@ -55,28 +55,11 @@ async def upload_document(kb_id: str, file: UploadFile):
         # 摄取文档
         doc_id = ingest_document(kb_id, str(file_path), file.filename)
 
-        # 添加到向量库
-        db = SessionLocal()
-        try:
-            from app.db.models import Chunk
-            chunks = db.query(Chunk).filter(Chunk.document_id == doc_id).all()
+        # 写入向量库（统一路径：回写 vector_id、metadata 补 header_path）
+        vector_store = VectorStore()
+        chunk_count = vector_store.add_document_chunks(kb_id, doc_id)
 
-            vector_store = VectorStore()
-            vector_store.add_chunks(kb_id, [
-                {
-                    "id": c.id,
-                    "content": c.content,
-                    "metadata": {
-                        "document_id": c.document_id,
-                        "sequence": c.sequence
-                    }
-                }
-                for c in chunks
-            ])
-        finally:
-            db.close()
-
-        return {"document_id": doc_id, "status": "ready"}
+        return {"document_id": doc_id, "status": "ready", "chunks": chunk_count}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
     finally:
