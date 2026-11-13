@@ -33,8 +33,11 @@ class RAGEngine:
         if not results:
             return self._handle_no_context(kb_id, question)
 
-        # 2. 计算 confidence（最高相似度，距离越小越好）
-        max_similarity = 1 - min(r["distance"] for r in results)  # 转成相似度
+        # 2. 计算 confidence（最高相似度，Chroma 距离 → 相似度）
+        # Chroma 返回的 distance 是 L2 距离，转成相似度：1 - distance
+        # 取最高相似度（最接近的 chunk）
+        similarities = [1 - r["distance"] for r in results]
+        max_similarity = max(similarities)
         confidence = int(max_similarity * 100)
 
         # 3. 构建上下文
@@ -60,9 +63,9 @@ class RAGEngine:
         chain = prompt | self.llm | StrOutputParser()
         answer = chain.invoke({"context": context, "question": question})
 
-        # 5. 判断是否缺口
+        # 5. 判断是否缺口（confidence < 0.7 或 LLM 明确表示不知道）
         is_gap = (
-            confidence < 60 or
+            confidence < 70 or
             "我不知道" in answer or
             "未找到" in answer or
             "不清楚" in answer
