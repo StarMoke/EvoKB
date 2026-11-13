@@ -4,14 +4,20 @@ Day 5：批量上传入库文档到 RAG 系统
 用途：验证文档摄取、向量索引、检索精度
 """
 
-import os
+import sys
 import uuid
 from pathlib import Path
 
-from app.db.models import KnowledgeBase
-from app.db.session import SessionLocal
-from app.ingest.loader import ingest_document
-from app.index.vector_store import VectorStore
+# 直跑脚本时（python scripts/xxx.py）sys.path[0] 是 scripts/，项目根不在里面
+# 这里把项目根插到最前，保证 `import app.*` 可用
+_PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(_PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PROJECT_ROOT))
+
+from app.db.models import KnowledgeBase  # noqa: E402
+from app.db.session import SessionLocal  # noqa: E402
+from app.index.vector_store import VectorStore  # noqa: E402
+from app.ingest.loader import ingest_document  # noqa: E402
 
 
 def upload_corpus(corpus_dir: str, kb_name: str = "Day5 实验") -> str:
@@ -77,7 +83,7 @@ def upload_corpus(corpus_dir: str, kb_name: str = "Day5 实验") -> str:
                 print(f"  [ERROR] Upload failed: {e}")
 
         print(f"\n{'='*60}")
-        print(f"Upload completed!")
+        print("Upload completed!")
         print(f"  KB: {kb.name}")
         print(f"  Docs: {doc_count}")
         print(f"  Chunks: {chunk_count}")
@@ -92,5 +98,5 @@ def upload_corpus(corpus_dir: str, kb_name: str = "Day5 实验") -> str:
 if __name__ == "__main__":
     kb_id = upload_corpus("D:/evokb/data/corpus")
     if kb_id:
-        print(f"\n下一步: 测试检索")
+        print("\n下一步: 测试检索")
         print(f"kb_id = {kb_id}")

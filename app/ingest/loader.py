@@ -3,39 +3,52 @@ import uuid
 from pathlib import Path
 from typing import List, Tuple
 
-from langchain_community.document_loaders import PyPDFLoader, Docx2txtLoader
+from langchain_community.document_loaders import Docx2txtLoader, PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-from app.db.models import Document, Chunk, KnowledgeBase
+from app.db.enums import ChunkStatus, DocumentStatus
+from app.db.models import Chunk, Document
 from app.db.session import SessionLocal
-from app.db.enums import DocumentStatus, ChunkStatus
+from app.ingest.splitter import is_markdown, split_markdown_by_headers
 
 
 def extract_text_from_file(file_path: str, file_type: str) -> List[str]:
     """从文件提取文本，按页或段落返回"""
     if file_type == "pdf":
         loader = PyPDFLoader(file_path)
+        pages = loader.load()
+        return [page.page_content for page in pages]
     elif file_type in ["docx", "doc"]:
         loader = Docx2txtLoader(file_path)
+        pages = loader.load()
+        return [page.page_content for page in pages]
+    elif file_type == "md":
+        # 处理 Markdown 文件
+        with open(file_path, "r", encoding="utf-8") as f:
+            content = f.read()
+        return [content]  # 整个文件作为一个"页"
     else:
         raise ValueError(f"不支持的文件类型: {file_type}")
 
-    pages = loader.load()
-    return [page.page_content for page in pages]
 
+def split_by_structure(content: str, chunk_size: int = 800,
+                       file_name: str = "") -> List[Tuple[str, str]]:
+    """
+    按结构切分，返回 [(chunk_text, header_path), ...]
 
-def split_by_structure(content: str, chunk_size: int = 800) -> List[Tuple[str, str]]:
+    - Markdown：按标题层级切（边界稳定，过时判断靠它，见设计文档 §4.7）
+    - 其他格式：退回固定长度切分（header_path 为空）
     """
-    按结构切分（简化版，Day 3 先用固定长度，Day 5 改为标题切分）
-    返回 [(chunk_text, header_path), ...]
-    """
+    if file_name and is_markdown(file_name):
+        return split_markdown_by_headers(content, max_chars=chunk_size)
+
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=chunk_size,
         chunk_overlap=100,
         separators=["\n\n", "\n", "。", "！", "？", " ", ""],
     )
     chunks = splitter.split_text(content)
-    return [(chunk, "") for chunk in chunks]  # header_path 留空，Day 5 再完善
+    return [(chunk, "") for chunk in chunks]
 
 
 def ingest_document(kb_id: str, file_path: str, file_name: str) -> str:
@@ -62,7 +75,7 @@ def ingest_document(kb_id: str, file_path: str, file_name: str) -> str:
         full_text = "\n\n".join(pages)
 
         # 3. 切分
-        chunks_data = split_by_structure(full_text)
+        chunks_data = split_by_structure(full_text, file_name=file_name)
 
         # 4. 入库
         for idx, (chunk_text, header_path) in enumerate(chunks_data):
