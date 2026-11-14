@@ -15,9 +15,14 @@ class AskRequest(BaseModel):
 
 
 class Citation(BaseModel):
+    ref: int
     chunk_id: str
-    content: str
-    source: str
+    doc_name: str = ""
+    header_path: str = ""
+    similarity: float = 0.0
+    snippet: str = ""
+    source: str = ""
+
 
 
 class AskResponse(BaseModel):
