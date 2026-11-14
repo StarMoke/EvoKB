@@ -22,3 +22,6 @@ chroma_data/
 # 编辑器
 .idea/
 .pytest_cache/
+
+# LLM 响应缓存
+.cache/

@@ -1,7 +1,7 @@
 import json
 import re
 import uuid
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
@@ -61,6 +61,26 @@ def judge_gap(answer: str, citations: List[Dict]) -> bool:
     return not citations
 
 
+def summarize_retrieved(results: List[Dict]) -> List[Dict]:
+    """把检索到的全部 top-k 压成可落库的摘要（不存正文，正文在 chunks 表）。
+
+    用途：
+    - Day 14 用户纠正时，related_chunks 取自这里（纠正的正是这些片段，§4.3）
+    - Day 8/9 分析「检索到了但没引用」「部分回答」等情况
+    """
+    return [
+        {
+            "rank": i,
+            "chunk_id": r["id"],
+            "similarity": round(float(r.get("similarity", 0.0)), 4),
+            "source": r.get("source", "document"),
+            "document_id": (r.get("metadata") or {}).get("document_id", ""),
+            "header_path": r.get("header_path", ""),
+        }
+        for i, r in enumerate(results, 1)
+    ]
+
+
 class RAGEngine:
     """RAG 问答引擎（带引用溯源）"""
 
@@ -93,7 +113,10 @@ class RAGEngine:
         citations = parse_citations(answer, results, doc_names)
         is_gap = judge_gap(answer, citations)
 
-        self._save_qa_record(kb_id, question, answer, citations, confidence, is_gap)
+        self._save_qa_record(
+            kb_id, question, answer, citations, confidence, is_gap,
+            retrieved=summarize_retrieved(results),
+        )
 
         return {
             "answer": answer,
@@ -123,7 +146,8 @@ class RAGEngine:
         return {"answer": answer, "citations": [], "confidence": 0, "is_gap": True}
 
     def _save_qa_record(self, kb_id: str, question: str, answer: str,
-                        citations: List[Dict], confidence: int, is_gap: bool):
+                        citations: List[Dict], confidence: int, is_gap: bool,
+                        retrieved: Optional[List[Dict]] = None):
         db = SessionLocal()
         try:
             record = QARecord(
@@ -132,7 +156,7 @@ class RAGEngine:
                 question=question,
                 answer=answer,
                 retrieved_chunks=json.dumps(
-                    {"citations": citations, "retrieved": []}, ensure_ascii=False
+                    {"citations": citations, "retrieved": retrieved or []}, ensure_ascii=False
                 ),
                 confidence=confidence,
                 is_gap=1 if is_gap else 0,

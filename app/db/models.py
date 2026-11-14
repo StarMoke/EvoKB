@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import Column, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import Column, Float, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import declarative_base, relationship
 
 from app.db.enums import ChunkStatus, DocumentStatus
@@ -28,9 +28,11 @@ class Document(Base):
     id = Column(String, primary_key=True)
     kb_id = Column(String, ForeignKey("knowledge_bases.id"), nullable=False)
     name = Column(String(500), nullable=False)
+    # 跨版本不变的逻辑编号（如 HR-2024-001），v1/v2 共用，用于版本对齐（§4.7）
+    doc_key = Column(String(200))
     file_type = Column(String(50))
     status = Column(String(20), default=DocumentStatus.PENDING.value)
-    version = Column(Integer, default=1)
+    version = Column(Integer, default=1)  # 同一 kb 内同一 doc_key 的第几版
     created_at = Column(String, default=lambda: datetime.now(timezone.utc).isoformat())
     updated_at = Column(String, default=lambda: datetime.now(timezone.utc).isoformat())
 
@@ -42,6 +44,7 @@ class Document(Base):
     __table_args__ = (
         Index("idx_document_kb", "kb_id"),
         Index("idx_document_status", "status"),
+        Index("idx_document_kb_key", "kb_id", "doc_key"),
     )
 
 
@@ -128,7 +131,7 @@ class Experience(Base):
     evidence = Column(Text)  # JSON
     related_chunks = Column(Text)  # JSON，过时判断用
     needs_review = Column(Integer, default=0)  # 待复核标记
-    confidence = Column(Integer)  # 评测分数
+    confidence = Column(Float)  # 评测分数（0-1），仅排序用
     reject_reason = Column(Text)
     verified_by = Column(String(200))
     verified_at = Column(String)
@@ -183,7 +186,7 @@ class Evaluation(Base):
     target_type = Column(String(50), nullable=False)  # qa_record / experience
     target_id = Column(String, nullable=False)
     metric = Column(String(100))  # faithfulness / answer_relevancy 等
-    score = Column(Integer)  # 0-100
+    score = Column(Float)  # 0-1，保留 RAGAS 原始精度
     tool = Column(String(50))  # ragas
     created_at = Column(String, default=lambda: datetime.now(timezone.utc).isoformat())
 

@@ -5,10 +5,12 @@ from typing import List, Tuple
 
 from langchain_community.document_loaders import Docx2txtLoader, PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
+from sqlalchemy import func
 
 from app.db.enums import ChunkStatus, DocumentStatus
 from app.db.models import Chunk, Document
 from app.db.session import SessionLocal
+from app.ingest.doc_key import parse_doc_key
 from app.ingest.splitter import is_markdown, split_markdown_by_headers
 
 
@@ -57,13 +59,23 @@ def ingest_document(kb_id: str, file_path: str, file_name: str) -> str:
     返回 document_id
     """
     db = SessionLocal()
+    doc = None  # 避免在创建 doc 之前出错时，except 里引用未定义变量
     try:
         # 1. 创建文档记录
         file_type = Path(file_path).suffix[1:]  # 去掉 .
+        doc_key = parse_doc_key(file_name)
+        # 同一 kb 内同一 doc_key 已存在 → 视为新版本（旧版 chunk 的过时处理在 Day 29）
+        latest = (
+            db.query(func.max(Document.version))
+            .filter(Document.kb_id == kb_id, Document.doc_key == doc_key)
+            .scalar()
+        )
         doc = Document(
             id=str(uuid.uuid4()),
             kb_id=kb_id,
             name=file_name,
+            doc_key=doc_key,
+            version=(latest or 0) + 1,
             file_type=file_type,
             status=DocumentStatus.PENDING.value,
         )
