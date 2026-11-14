@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""校验 MANIFEST.md 的关键数字是否与语料实际一致（防止手写漂移）
+
+检查项：
+1. 各目录的字数统计（中文字 / UTF-8 字节）
+2. 版本对比「改动处数」与 v1→v2 实际实质差异条数
+3. §4 两个案例里引用的数字，在 v1/v2 文件中真实存在
+4. 归档状态的表述与实际目录一致
+"""
+
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+CORPUS = Path("data/corpus")
+MANIFEST = CORPUS / "MANIFEST.md"
+CODE_RE = re.compile(r"^((?:HR|FIN|IT)-\d{4}-\d{3})")
+
+failures = []
+
+
+def check(label: str, ok: bool, detail: str = ""):
+    print(f"[{'PASS' if ok else 'FAIL'}] {label}{(' — ' + detail) if detail else ''}")
+    if not ok:
+        failures.append(label)
+
+
+def cjk(text: str) -> int:
+    return sum(1 for ch in text if "\u4e00" <= ch <= "\u9fff")
+
+
+def dir_stats(name: str):
+    files = sorted((CORPUS / name).glob("*.md"))
+    chars = sum(cjk(f.read_text(encoding="utf-8")) for f in files)
+    nbytes = sum(len(f.read_bytes()) for f in files)
+    return len(files), chars, nbytes
+
+
+def load_body(path: Path):
+    """正文行：去掉元信息、附则、内嵌差异表"""
+    out, stop = [], False
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        s = raw.strip()
+        if "与 v1 的主要差异" in s:
+            stop = True
+        if stop or not s or s.startswith(("文件编号", "生效日期", "星河科技", "# ")):
+            continue
+        if s.startswith("## 附则") or "负责解释，自" in s:
+            continue
+        out.append(s)
+    return out
+
+
+def real_change_count(v1: Path, v2: Path) -> int:
+    a, b = load_body(v1), load_body(v2)
+    removed = [x for x in a if x not in set(b)]
+    added = [x for x in b if x not in set(a)]
+    return min(len(removed), len(added))
+
+
+def main():
+    text = MANIFEST.read_text(encoding="utf-8")
+    print("=" * 68)
+    print("1. 字数统计")
+    print("=" * 68)
+    for name, expect_chars, expect_bytes in [
+        ("ingest", 5966, 25836),
+        ("heldout", 1231, 5741),
+        ("v2", 2572, 11447),
+    ]:
+        _, chars, nbytes = dir_stats(name)
+        check(
+            f"{name} 中文字 = {chars}",
+            chars == expect_chars,
+            f"MANIFEST 记 {expect_chars}",
+        )
+        check(
+            f"{name} UTF-8 字节 = {nbytes}",
+            nbytes == expect_bytes,
+            f"MANIFEST 记 {expect_bytes}",
+        )
+    totals = [dir_stats(d) for d in ("ingest", "heldout", "v2")]
+    total_chars = sum(t[1] for t in totals)
+    total_bytes = sum(t[2] for t in totals)
+    check("总中文字 = 9769", total_chars == 9769, f"实际 {total_chars}")
+    check("总字节 = 43024", total_bytes == 43024, f"实际 {total_bytes}")
+    check("MANIFEST 里写着总字节 43024", "43024" in text)
+
+    print("\n" + "=" * 68)
+    print("2. 版本改动处数")
+    print("=" * 68)
+    v1_map = {
+        CODE_RE.match(p.name).group(1): p
+        for p in (CORPUS / "ingest").glob("*.md")
+        if CODE_RE.match(p.name)
+    }
+    expect = {"HR-2024-001": 13, "HR-2024-003": 10, "FIN-2024-001": 15}
+    for v2 in sorted((CORPUS / "v2").glob("*.md")):
+        m = CODE_RE.match(v2.name)
+        if not m:
+            continue
+        code = m.group(1)
+        n = real_change_count(v1_map[code], v2)
+        check(f"{code} 实质改动 {n} 处", n == expect[code], f"MANIFEST 记 {expect[code]}")
+        check(f"MANIFEST 含 `{n} 处`", f"**{n} 处**" in text or f"{n} 处" in text)
+
+    print("\n" + "=" * 68)
+    print("3. §4 案例里的数字必须真实存在")
+    print("=" * 68)
+    travel_v1 = (CORPUS / "ingest" / "HR-2024-001-差旅管理制度v1.md").read_text(encoding="utf-8")
+    travel_v2 = (CORPUS / "v2" / "HR-2024-001-差旅管理制度v2.md").read_text(encoding="utf-8")
+    attend_v1 = (CORPUS / "ingest" / "HR-2024-003-请假考勤管理制度v1.md").read_text(
+        encoding="utf-8"
+    )
+    attend_v2 = (CORPUS / "v2" / "HR-2024-003-请假考勤管理制度v2.md").read_text(
+        encoding="utf-8"
+    )
+
+    check("案例1 v1 含「500 元/晚」", "500 元/晚" in travel_v1)
+    check("案例1 v2 含「600 元/晚」", "600 元/晚" in travel_v2)
+    check("案例1 不再出现虚构的「3500」", "3500" not in travel_v1 and "3500" not in travel_v2)
+    check("案例2 v1 含「当月累计 3 次」", "当月累计 3 次" in attend_v1)
+    check("案例2 v2 含「当季度累计 5 次」", "当季度累计 5 次" in attend_v2)
+    check("案例2 v2 含「四分之一」", "四分之一" in attend_v2)
+    check("案例2 不再出现「0.5 天工资」表述", "0.5 天工资" not in attend_v1)
+
+    print("\n" + "=" * 68)
+    print("4. 归档状态")
+    print("=" * 68)
+    archive = CORPUS / "_archive_dup"
+    check("_archive_dup 存在", archive.exists())
+    check("_archive_dup 有 6 份", len(list(archive.glob("*.md"))) == 6)
+    check("ingest 有 9 份", len(list((CORPUS / "ingest").glob("*.md"))) == 9)
+    check("MANIFEST 写明归档不入库", "已归档、不入库" in text)
+
+    print("\n" + "=" * 68)
+    if failures:
+        print(f"✗ {len(failures)} 项不一致：")
+        for f in failures:
+            print("   -", f)
+        raise SystemExit(1)
+    print("✓ MANIFEST 与语料实际完全一致")
+
+
+if __name__ == "__main__":
+    main()
