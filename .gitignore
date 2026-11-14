@@ -25,3 +25,7 @@ chroma_data/
 
 # LLM 响应缓存
 .cache/
+
+# 数据库迁移前的本地备份（保留但不入版本库）
+*.db.bak*
+evokb.db.bak*
