@@ -34,6 +34,37 @@ def _build_header_path(metadata: Dict[str, str]) -> str:
     return " > ".join(p.strip() for p in parts if p and p.strip())
 
 
+def _normalize_header_block(content: str) -> str:
+    """合并文档头部的连续多个 H1。
+
+    语料常见的写法是：
+        # 公司名
+        # 文档名
+        # 文件编号：xxx
+        # 生效日期：xxx
+        ## 第一章 ...
+    MarkdownHeaderTextSplitter 按 H1 覆盖层级，最后一个 H1 会把前面全部顶掉，
+    导致 header_path 的根节点变成“生效日期：xxx”。
+
+    处理：保留第二个 H1 作为文档标题（第一个通常是公司/组织名），
+    其余降为普通文本行，保证根节点稳定且 v1/v2 一致。
+    """
+    lines = content.splitlines()
+    idx = 0
+    heads: List[str] = []
+    while idx < len(lines) and lines[idx].startswith("# "):
+        heads.append(lines[idx][2:].strip())
+        idx += 1
+
+    if len(heads) <= 1:
+        return content
+
+    title = heads[1] if len(heads) > 1 and heads[1] else heads[0]
+    demoted = [h for i, h in enumerate(heads) if i != (1 if len(heads) > 1 and heads[1] else 0)]
+    rebuilt = [f"# {title}", ""] + demoted + [""] + lines[idx:]
+    return "\n".join(rebuilt)
+
+
 def split_markdown_by_headers(
     content: str,
     max_chars: int = DEFAULT_MAX_CHARS,
@@ -43,6 +74,8 @@ def split_markdown_by_headers(
 
     返回 [(chunk_text, header_path), ...]
     """
+    content = _normalize_header_block(content)
+
     header_splitter = MarkdownHeaderTextSplitter(
         headers_to_split_on=HEADERS_TO_SPLIT_ON,
         strip_headers=False,  # 保留标题行，chunk 单独看也完整

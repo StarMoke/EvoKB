@@ -48,6 +48,19 @@ def parse_citations(answer: str, results: List[Dict], doc_names: Dict[str, str])
         })
     return citations
 
+def judge_gap(answer: str, citations: List[Dict]) -> bool:
+    """判定本次回答是否算「知识缺口」。
+
+    引用是唯一硬性依据，confidence 不参与裁决（只记录 / 告警）：
+    1. LLM 明确说「我不知道」→ 缺口
+    2. 没有任何引用 → 缺口（模型漏标引用 = 没有证据，哪怕相似度很高也不算答好）
+    3. 其它 → 非缺口
+    """
+    if NO_ANSWER in (answer or ""):
+        return True
+    return not citations
+
+
 class RAGEngine:
     """RAG 问答引擎（带引用溯源）"""
 
@@ -78,7 +91,7 @@ class RAGEngine:
         answer = chain.invoke({"context": context, "question": question})
 
         citations = parse_citations(answer, results, doc_names)
-        is_gap = (NO_ANSWER in answer) or (not citations and confidence < 70)
+        is_gap = judge_gap(answer, citations)
 
         self._save_qa_record(kb_id, question, answer, citations, confidence, is_gap)
 
