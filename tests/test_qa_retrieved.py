@@ -92,3 +92,35 @@ def test_no_context_saves_empty_retrieved(session_factory):
     record, payload = _saved(session_factory)
     assert record.is_gap == 1
     assert payload["retrieved"] == []
+
+
+def test_status_tag_stripped_and_status_saved(session_factory):
+    """状态标记只给系统看：不出现在答案里，但状态落库，partial 算缺口"""
+    result = _engine(
+        _hits(), "[状态:部分]\n迟到 30 分钟以内记录 [1]。资料中没有扣工资的规定。"
+    ).ask("kb1", "迟到 10 分钟扣多少工资？", top_k=3)
+
+    record, payload = _saved(session_factory)
+    assert "状态" not in result["answer"]
+    assert "状态" not in record.answer
+    assert result["answer_status"] == "partial"
+    assert result["is_gap"] is True
+    assert payload["answer_status"] == "partial"
+    assert record.is_gap == 1
+
+
+def test_full_status_saved(session_factory):
+    result = _engine(_hits(), "[状态:完整]\n住宿标准 500 元 [1]").ask("kb1", "住宿标准？", top_k=3)
+
+    record, payload = _saved(session_factory)
+    assert result["answer_status"] == "full"
+    assert payload["answer_status"] == "full"
+    assert record.is_gap == 0
+
+
+def test_no_context_status_is_none(session_factory):
+    result = _engine([], "不会被调用").ask("kb1", "任何问题")
+
+    _, payload = _saved(session_factory)
+    assert result["answer_status"] == "none"
+    assert payload["answer_status"] == "none"

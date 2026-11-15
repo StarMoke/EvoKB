@@ -14,13 +14,33 @@ from app.llm.client import get_llm
 NO_ANSWER = "我不知道"
 CITATION_RE = re.compile(r"\[(\d+)\]")
 
+# 回答状态：模型在第一行自报，系统据此判缺口（比只认「我不知道」可靠）
+STATUS_FULL = "full"  # 资料足以完整回答
+STATUS_PARTIAL = "partial"  # 只能回答一部分，或只有相关但不是所问的内容
+STATUS_NONE = "none"  # 资料里没有
+_STATUS_LABELS = {"完整": STATUS_FULL, "部分": STATUS_PARTIAL, "无": STATUS_NONE}
+STATUS_RE = re.compile(r"^\s*[\[【]\s*状态\s*[:：]\s*(完整|部分|无)\s*[\]】]\s*")
+
+# 没有状态标记时的兜底：答案里出现这些说法，说明资料没覆盖到问题
+REFUSAL_HINTS = (
+    "资料中没有", "资料里没有", "资料中未", "资料未", "文档中未", "文档未",
+    "未找到", "未提及", "没有相关", "无法回答", "无法确定",
+)
+
 SYSTEM_PROMPT = """你是企业知识库助手。请严格根据给定资料回答问题。
 
 规则：
 1. 只使用资料中的内容，禁止编造、推测、补全
 2. 每条结论后面用方括号标注来源编号，例如：住宿标准为每晚 500 元 [1]
-3. 如果资料里没有能回答问题的内容，只输出一句话：我不知道
-4. 不要输出"根据资料显示"之类的开场白，直接给结论
+3. 回答的第一行必须是状态标记，三选一，单独占一行：
+   [状态:完整]  资料里有直接、明确回答问题的内容，不需要任何推断
+   [状态:部分]  资料只能回答问题的一部分，或只有相关但并非所问的内容，
+               或者要靠推断才能得出答案；先给出资料明确写了的部分，
+               再写出「资料中没有……」说明缺的是什么
+   [状态:无]    资料里没有能回答问题的内容；第二行只输出一句话：我不知道
+4. 资料没有明确写出的情况，不要推断成「不扣」「不需要」「没有限制」之类的结论；
+   资料只规定了 A，就不要替它补上 B
+5. 不要输出"根据资料显示"之类的开场白，直接给结论
 
 资料：
 {context}"""
@@ -48,17 +68,46 @@ def parse_citations(answer: str, results: List[Dict], doc_names: Dict[str, str])
         })
     return citations
 
-def judge_gap(answer: str, citations: List[Dict]) -> bool:
-    """判定本次回答是否算「知识缺口」。
+def parse_status(raw: str) -> tuple:
+    """拆出第一行的状态标记，返回 (status | None, 去掉标记后的答案)。
 
-    引用是唯一硬性依据，confidence 不参与裁决（只记录 / 告警）：
-    1. LLM 明确说「我不知道」→ 缺口
-    2. 没有任何引用 → 缺口（模型漏标引用 = 没有证据，哪怕相似度很高也不算答好）
-    3. 其它 → 非缺口
+    没有标记（模型没遵守格式）时 status 为 None，交给 resolve_status 兜底。
     """
-    if NO_ANSWER in (answer or ""):
-        return True
-    return not citations
+    text = raw or ""
+    match = STATUS_RE.match(text)
+    if not match:
+        return None, text.strip()
+    return _STATUS_LABELS[match.group(1)], text[match.end():].strip()
+
+
+def resolve_status(status: Optional[str], answer: str, citations: List[Dict]) -> str:
+    """得出最终的回答状态（full / partial / none）。
+
+    1. 没有任何引用 → none（没有证据，哪怕模型自称完整、相似度很高也不算答好）
+    2. 答案含「我不知道」→ none
+    3. 模型自报了状态 → 以它为准；但自报「完整」而答案里自己写了「资料中没有……」
+       是自相矛盾，按 partial 处理
+    4. 没自报：答案里出现「资料中没有……」之类说法 → partial，否则 full
+    """
+    text = answer or ""
+    if not citations or NO_ANSWER in text:
+        return STATUS_NONE
+    has_hint = any(h in text for h in REFUSAL_HINTS)
+    if status == STATUS_NONE:
+        return STATUS_NONE
+    if status == STATUS_PARTIAL:
+        return STATUS_PARTIAL
+    return STATUS_PARTIAL if has_hint else STATUS_FULL
+
+
+def judge_gap(answer: str, citations: List[Dict], status: Optional[str] = None) -> bool:
+    """判定本次回答是否算「知识缺口」：只有「完整」回答才不算。
+
+    partial 也算缺口——用户没有拿到完整答案，说明知识库缺了东西；
+    要区分「完全答不上」和「只答了一部分」时看 answer_status。
+    confidence 不参与裁决（只记录 / 告警）。
+    """
+    return resolve_status(status, answer, citations) != STATUS_FULL
 
 
 def summarize_retrieved(results: List[Dict]) -> List[Dict]:
@@ -108,14 +157,18 @@ class RAGEngine:
             ("user", "{question}"),
         ])
         chain = prompt | self.llm | StrOutputParser()
-        answer = chain.invoke({"context": context, "question": question})
+        raw = chain.invoke({"context": context, "question": question})
 
+        # 状态标记只给系统看，不展示给用户
+        claimed_status, answer = parse_status(raw)
         citations = parse_citations(answer, results, doc_names)
-        is_gap = judge_gap(answer, citations)
+        answer_status = resolve_status(claimed_status, answer, citations)
+        is_gap = answer_status != STATUS_FULL
 
         self._save_qa_record(
             kb_id, question, answer, citations, confidence, is_gap,
             retrieved=summarize_retrieved(results),
+            answer_status=answer_status,
         )
 
         return {
@@ -123,6 +176,7 @@ class RAGEngine:
             "citations": citations,
             "confidence": confidence,
             "is_gap": is_gap,
+            "answer_status": answer_status,
         }
 
     def _load_doc_names(self, results: List[Dict]) -> Dict[str, str]:
@@ -142,12 +196,19 @@ class RAGEngine:
 
     def _handle_no_context(self, kb_id: str, question: str) -> Dict:
         answer = "我不知道，文档中未找到相关内容。"
-        self._save_qa_record(kb_id, question, answer, [], 0, True)
-        return {"answer": answer, "citations": [], "confidence": 0, "is_gap": True}
+        self._save_qa_record(kb_id, question, answer, [], 0, True, answer_status=STATUS_NONE)
+        return {
+            "answer": answer,
+            "citations": [],
+            "confidence": 0,
+            "is_gap": True,
+            "answer_status": STATUS_NONE,
+        }
 
     def _save_qa_record(self, kb_id: str, question: str, answer: str,
                         citations: List[Dict], confidence: int, is_gap: bool,
-                        retrieved: Optional[List[Dict]] = None):
+                        retrieved: Optional[List[Dict]] = None,
+                        answer_status: str = STATUS_FULL):
         db = SessionLocal()
         try:
             record = QARecord(
@@ -155,8 +216,14 @@ class RAGEngine:
                 kb_id=kb_id,
                 question=question,
                 answer=answer,
+                # answer_status 放进 JSON，不新增列（避免再做一次迁移）
                 retrieved_chunks=json.dumps(
-                    {"citations": citations, "retrieved": retrieved or []}, ensure_ascii=False
+                    {
+                        "citations": citations,
+                        "retrieved": retrieved or [],
+                        "answer_status": answer_status,
+                    },
+                    ensure_ascii=False,
                 ),
                 confidence=confidence,
                 is_gap=1 if is_gap else 0,

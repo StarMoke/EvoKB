@@ -30,6 +30,8 @@ class AskResponse(BaseModel):
     citations: List[Citation]
     confidence: int
     is_gap: bool
+    # full 完整 / partial 只答了一部分 / none 资料里没有；partial 和 none 都算缺口
+    answer_status: str = "full"
 
 
 @router.post("/ask", response_model=AskResponse)
@@ -42,5 +44,6 @@ def ask(req: AskRequest):
         answer=result["answer"],
         citations=[Citation(**c) for c in result["citations"]],
         confidence=result["confidence"],
-        is_gap=result["is_gap"]
+        is_gap=result["is_gap"],
+        answer_status=result["answer_status"],
     )
