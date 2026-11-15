@@ -73,7 +73,7 @@ def main():
     print("=" * 68)
     for name, expect_chars, expect_bytes in [
         ("ingest", 5966, 24965),
-        ("heldout", 4295, 17955),
+        ("heldout", 4330, 18112),
         ("v2", 2572, 11083),
     ]:
         _, chars, nbytes = dir_stats(name)
@@ -90,9 +90,9 @@ def main():
     totals = [dir_stats(d) for d in ("ingest", "heldout", "v2")]
     total_chars = sum(t[1] for t in totals)
     total_bytes = sum(t[2] for t in totals)
-    check("总中文字 = 12833", total_chars == 12833, f"实际 {total_chars}")
-    check("总字节 = 54003", total_bytes == 54003, f"实际 {total_bytes}")
-    check("MANIFEST 里写着总字节 54003", "54003" in text)
+    check("总中文字 = 12868", total_chars == 12868, f"实际 {total_chars}")
+    check("总字节 = 54160", total_bytes == 54160, f"实际 {total_bytes}")
+    check("MANIFEST 里写着总字节 54160", "54160" in text)
 
     # 逐份文档比对 MANIFEST 入库表里的「中文字」列
     row_re = re.compile(r"^\| ((?:HR|FIN|IT)-\d{4}-\d{3}) \|[^|]*\|\s*(\d+)\s*\|")
@@ -162,6 +162,45 @@ def main():
             if "培训" in line and any(a in line for a in ("3000", "8000", "20000")):
                 bad_lines.append(f"{f.name}: {line.strip()[:40]}")
     check("留出文档无第二套培训预算数字", not bad_lines, "; ".join(bad_lines))
+
+    print("\n" + "=" * 68)
+    print("3c. 职级年薪必须与入库月基本工资对齐（年薪 = 月薪 × 15）")
+    print("=" * 68)
+    salary = (CORPUS / "ingest" / "HR-2024-005-绩效与薪酬管理制度v1.md").read_text(encoding="utf-8")
+    guide = (CORPUS / "heldout" / "heldout_02_薪酬晋升内部指南(机密).md").read_text(
+        encoding="utf-8"
+    )
+    base = {  # 入库「初级/中级/高级工程师」月基本工资（元）
+        m.group(1): (int(m.group(2)), int(m.group(3)))
+        for m in re.finditer(r"\|\s*(初级|中级|高级)工程师\s*\|\s*(\d+)[–-](\d+)\s*元", salary)
+    }
+    check(
+        "入库基本工资表解析到 初级/中级/高级 三档",
+        set(base) == {"初级", "中级", "高级"},
+        str(base),
+    )
+    levels = {
+        m.group(1): (int(m.group(2)), int(m.group(3)), int(m.group(4)))
+        for m in re.finditer(
+            r"^\|\s*(P[3-8])\s*\|\s*(\d+)[–-](\d+)\s*\|\s*(\d+)\s*\|", guide, re.M
+        )
+    }
+    check("薪酬指南解析到 P3–P8 六档", len(levels) == 6, str(sorted(levels)))
+    for p_level, tier in (("P3", "初级"), ("P4", "中级"), ("P5", "高级")):
+        if p_level in levels and tier in base:
+            lo, hi, _ = levels[p_level]
+            exp_lo, exp_hi = base[tier][0] * 15 / 1e4, base[tier][1] * 15 / 1e4
+            check(
+                f"{p_level} 年薪 {lo}–{hi} 万 ≈ {tier}工程师月薪×15"
+                f"（{exp_lo:.1f}–{exp_hi:.1f} 万）",
+                abs(lo - exp_lo) <= 0.5 and abs(hi - exp_hi) <= 0.5,
+            )
+    ordered = [levels[k] for k in sorted(levels)]
+    check(
+        "P3→P8 区间下限、上限、中位数逐级递增，且中位数在区间内",
+        all(a[0] < b[0] and a[1] < b[1] and a[2] < b[2] for a, b in zip(ordered, ordered[1:]))
+        and all(lo <= mid <= hi for lo, hi, mid in ordered),
+    )
 
     print("\n" + "=" * 68)
     print("4. 归档状态")
