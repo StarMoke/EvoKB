@@ -38,7 +38,9 @@ def cjk(text: str) -> int:
 def dir_stats(name: str):
     files = sorted((CORPUS / name).glob("*.md"))
     chars = sum(cjk(f.read_text(encoding="utf-8")) for f in files)
-    nbytes = sum(len(f.read_bytes()) for f in files)
+    # 字节数按 LF 归一化后统计：否则 Windows 检出（CRLF）会比仓库内（LF）多出“行数”字节，
+    # 导致同一份语料在不同签出状态下校验结果不一致
+    nbytes = sum(len(f.read_bytes().replace(b"\r\n", b"\n")) for f in files)
     return len(files), chars, nbytes
 
 
@@ -70,9 +72,9 @@ def main():
     print("1. 字数统计")
     print("=" * 68)
     for name, expect_chars, expect_bytes in [
-        ("ingest", 5966, 25836),
+        ("ingest", 5966, 24965),
         ("heldout", 4295, 17955),
-        ("v2", 2572, 11447),
+        ("v2", 2572, 11083),
     ]:
         _, chars, nbytes = dir_stats(name)
         check(
@@ -89,8 +91,8 @@ def main():
     total_chars = sum(t[1] for t in totals)
     total_bytes = sum(t[2] for t in totals)
     check("总中文字 = 12833", total_chars == 12833, f"实际 {total_chars}")
-    check("总字节 = 55238", total_bytes == 55238, f"实际 {total_bytes}")
-    check("MANIFEST 里写着总字节 55238", "55238" in text)
+    check("总字节 = 54003", total_bytes == 54003, f"实际 {total_bytes}")
+    check("MANIFEST 里写着总字节 54003", "54003" in text)
 
     # 逐份文档比对 MANIFEST 入库表里的「中文字」列
     row_re = re.compile(r"^\| ((?:HR|FIN|IT)-\d{4}-\d{3}) \|[^|]*\|\s*(\d+)\s*\|")
