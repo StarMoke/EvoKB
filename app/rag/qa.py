@@ -1,3 +1,4 @@
+import hashlib
 import json
 import re
 import uuid
@@ -44,6 +45,21 @@ SYSTEM_PROMPT = """你是企业知识库助手。请严格根据给定资料回�
 
 资料：
 {context}"""
+
+# 判定规则版本：写进每条 qa_record。
+# 前缀是人工语义标签——改了 resolve_status 之类的判定逻辑要手动 +1（哈希看不到代码逻辑）；
+# 后缀由提示词和兜底词表自动算出——改了它们版本会自动变，不靠人记得。
+# 没有 rule_version 的记录一律视为历史 / 调试数据，统计时必须排除。
+RULE_LABEL = "status-v2"
+
+
+def compute_rule_version(prompt: str, hints: tuple, label: str = RULE_LABEL) -> str:
+    digest = hashlib.sha256((label + "\n" + prompt + "\n" + "|".join(hints)).encode("utf-8"))
+    return f"{label}:{digest.hexdigest()[:8]}"
+
+
+RULE_VERSION = compute_rule_version(SYSTEM_PROMPT, REFUSAL_HINTS)
+
 
 def parse_citations(answer: str, results: List[Dict], doc_names: Dict[str, str]) -> List[Dict]:
     """把答案里的 [n] 映射回检索片段，只返回真正被引用到的（results[0] 对应 [1]）"""
@@ -222,6 +238,7 @@ class RAGEngine:
                         "citations": citations,
                         "retrieved": retrieved or [],
                         "answer_status": answer_status,
+                        "rule_version": RULE_VERSION,
                     },
                     ensure_ascii=False,
                 ),
