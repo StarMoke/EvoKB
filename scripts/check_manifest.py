@@ -14,6 +14,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+# Windows 默认控制台是 GBK，打印中文/特殊字符会 UnicodeEncodeError（Day 5 踩过一次）
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+
 CORPUS = Path("data/corpus")
 MANIFEST = CORPUS / "MANIFEST.md"
 CODE_RE = re.compile(r"^((?:HR|FIN|IT)-\d{4}-\d{3})")
@@ -67,7 +71,7 @@ def main():
     print("=" * 68)
     for name, expect_chars, expect_bytes in [
         ("ingest", 5966, 25836),
-        ("heldout", 4176, 17544),
+        ("heldout", 4295, 17955),
         ("v2", 2572, 11447),
     ]:
         _, chars, nbytes = dir_stats(name)
@@ -84,9 +88,25 @@ def main():
     totals = [dir_stats(d) for d in ("ingest", "heldout", "v2")]
     total_chars = sum(t[1] for t in totals)
     total_bytes = sum(t[2] for t in totals)
-    check("总中文字 = 12714", total_chars == 12714, f"实际 {total_chars}")
-    check("总字节 = 54827", total_bytes == 54827, f"实际 {total_bytes}")
-    check("MANIFEST 里写着总字节 54827", "54827" in text)
+    check("总中文字 = 12833", total_chars == 12833, f"实际 {total_chars}")
+    check("总字节 = 55238", total_bytes == 55238, f"实际 {total_bytes}")
+    check("MANIFEST 里写着总字节 55238", "55238" in text)
+
+    # 逐份文档比对 MANIFEST 入库表里的「中文字」列
+    row_re = re.compile(r"^\| ((?:HR|FIN|IT)-\d{4}-\d{3}) \|[^|]*\|\s*(\d+)\s*\|")
+    checked = 0
+    for line in text.splitlines():
+        m = row_re.match(line.strip())
+        if not m:
+            continue
+        code, declared = m.group(1), int(m.group(2))
+        path = next((p for p in (CORPUS / "ingest").glob(f"{code}-*.md")), None)
+        if path is None:
+            continue
+        actual = cjk(path.read_text(encoding="utf-8"))
+        check(f"{code} 中文字 = {actual}", actual == declared, f"MANIFEST 记 {declared}")
+        checked += 1
+    check(f"入库表逐份校验了 {checked} 份", checked == 9)
 
     print("\n" + "=" * 68)
     print("2. 版本改动处数")
@@ -125,6 +145,21 @@ def main():
     check("案例2 v2 含「当季度累计 5 次」", "当季度累计 5 次" in attend_v2)
     check("案例2 v2 含「四分之一」", "四分之一" in attend_v2)
     check("案例2 不再出现「0.5 天工资」表述", "0.5 天工资" not in attend_v1)
+
+    print("\n" + "=" * 68)
+    print("3b. 留出文档不得与入库文档数字矛盾")
+    print("=" * 68)
+    welfare = (CORPUS / "heldout" / "HR-2024-004-员工福利手册v1.md").read_text(encoding="utf-8")
+    check("福利手册不再自定义体检金额（800 元）", "800 元" not in welfare)
+    check("福利手册不再列培训预算表", "年度培训预算" not in welfare)
+    check("福利手册改为引用入库条款", "《绩效与薪酬管理制度》" in welfare)
+    # 培训相关的金额只允许入库口径（5000 元），不得出现第二套预算数字
+    bad_lines = []
+    for f in (CORPUS / "heldout").glob("*.md"):
+        for line in f.read_text(encoding="utf-8").splitlines():
+            if "培训" in line and any(a in line for a in ("3000", "8000", "20000")):
+                bad_lines.append(f"{f.name}: {line.strip()[:40]}")
+    check("留出文档无第二套培训预算数字", not bad_lines, "; ".join(bad_lines))
 
     print("\n" + "=" * 68)
     print("4. 归档状态")
