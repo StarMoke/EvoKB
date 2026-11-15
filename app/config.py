@@ -24,10 +24,16 @@ class Settings(BaseSettings):
     # 嵌入模型
     embedding_model: str = "BAAI/bge-small-zh-v1.5"
 
-    # Chroma 存储路径
-    chroma_path: str = "D:/evokb/chroma_data"
+    # 存储位置：默认都在项目根目录下。
+    # 做独立实验 / 测试时用环境变量覆盖（DATABASE_URL / CHROMA_PATH / UPLOAD_DIR），
+    # 每组实验一套库，互不污染（设计文档 §9.7、实施计划 Day 31）。
+    # 不要在代码里写绝对路径——tests/test_no_hardcoded_paths.py 会拦。
+    database_url: str = f"sqlite:///{(PROJECT_ROOT / 'evokb.db').as_posix()}"
+    chroma_path: str = (PROJECT_ROOT / "chroma_data").as_posix()
+    upload_dir: str = (PROJECT_ROOT / "uploads").as_posix()
 
-    model_config = ConfigDict(env_file=".env")
+    # .env 按项目根目录定位，不依赖当前工作目录
+    model_config = ConfigDict(env_file=str(PROJECT_ROOT / ".env"))
 
 
 settings = Settings()

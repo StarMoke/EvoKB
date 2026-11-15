@@ -5,6 +5,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, UploadFile
 from pydantic import BaseModel
 
+from app.config import settings
 from app.db.models import KnowledgeBase
 from app.db.session import SessionLocal
 from app.index.vector_store import VectorStore
@@ -44,8 +45,8 @@ def create_kb(req: CreateKBRequest):
 async def upload_document(kb_id: str, file: UploadFile):
     """上传文档"""
     # 保存文件到临时目录
-    upload_dir = Path("D:/evokb/uploads")
-    upload_dir.mkdir(exist_ok=True)
+    upload_dir = Path(settings.upload_dir)
+    upload_dir.mkdir(parents=True, exist_ok=True)
 
     file_path = upload_dir / file.filename
     with file_path.open("wb") as f:

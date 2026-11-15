@@ -86,7 +86,10 @@ def upload_corpus(corpus_dir: str, kb_name: str = "Day5 实验") -> str:
 
 
 if __name__ == "__main__":
-    kb_id = upload_corpus("D:/evokb/data/corpus")
+    # 用法: python scripts/upload_corpus.py [语料目录]；默认项目内的 data/corpus
+    # 数据库 / 向量库位置由环境变量 DATABASE_URL / CHROMA_PATH 决定（见 app/config.py）
+    corpus = sys.argv[1] if len(sys.argv) > 1 else str(_PROJECT_ROOT / "data" / "corpus")
+    kb_id = upload_corpus(corpus)
     if kb_id:
         print("\n下一步: 测试检索")
         print(f"kb_id = {kb_id}")
