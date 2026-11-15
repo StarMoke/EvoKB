@@ -64,7 +64,7 @@ uv run python your_eval_script.py             # 评估只读写这套库
 ## 仍未处理（评审清单里 Day 9 之后的几条）
 
 - 第 7 条：每次请求重建 `RAGEngine` 重新加载 embedding 模型；`upload_document` 是 `async def` 却做同步重活
-- 第 3 条：Day 3 的技术 spike（结构化输出、RAGAS + DeepSeek、LangGraph）
+- 第 3 条：Day 3 的技术 spike（结构化输出、RAGAS + DeepSeek、LangGraph） → **已处理，见 `day8.9-spike.md`**
 - 第 10 条：设计文档 §6.2 / embedding 选型未同步，需补 ADR
 - 小问题：上传接口直接用 `file.filename` 拼路径（路径穿越，`../`）；引用正则不认 `【1】` / `[1,2]`；`content_hash` 未规范化空白；`.idea/` 被追踪；`src/evokb`、根目录 `__init__.py` 残留；ruff `select` 配置位置
 

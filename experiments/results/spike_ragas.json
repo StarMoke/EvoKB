@@ -1,0 +1,52 @@
+{
+  "ragas": "0.4.4",
+  "model": "deepseek-chat",
+  "embedding": "BAAI/bge-small-zh-v1.5",
+  "chosen": {
+    "mode": "TOOLS",
+    "strictness": 3
+  },
+  "attempts": [
+    {
+      "mode": "TOOLS",
+      "strictness": 3,
+      "scores": {
+        "S1 忠实且切题": {
+          "faithfulness": {
+            "value": 1.0,
+            "seconds": 4.8
+          },
+          "answer_relevancy": {
+            "value": 0.8584803423879025,
+            "seconds": 7.1
+          }
+        },
+        "S2 编造": {
+          "faithfulness": {
+            "value": 0.0,
+            "seconds": 3.9
+          },
+          "answer_relevancy": {
+            "value": 0.7408256848177094,
+            "seconds": 6.2
+          }
+        },
+        "S3 答非所问": {
+          "faithfulness": {
+            "value": 0.0,
+            "seconds": 4.7
+          },
+          "answer_relevancy": {
+            "value": 0.31363181880083096,
+            "seconds": 5.7
+          }
+        }
+      },
+      "error_count": 0,
+      "sanity": {
+        "S1 faithfulness 明显高于 S2": true,
+        "S1 relevancy 明显高于 S3": true
+      }
+    }
+  ]
+}

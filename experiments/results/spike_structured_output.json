@@ -1,0 +1,79 @@
+{
+  "model": "deepseek-chat",
+  "pass_rate": 0.95,
+  "default_method": {
+    "candidate": {
+      "n": 3,
+      "ok": 0,
+      "rate": 0.0,
+      "avg_seconds": 0.2589909333328251,
+      "errors": [
+        "OpenAIInvalidRequestError: Error code: 400 - {'error': {'message': 'This response_format type is unavailable now (request_id: 3b7d9456-b577-4e8e-8958-ced524485ef4)', 'type': 'invalid_requ",
+        "OpenAIInvalidRequestError: Error code: 400 - {'error': {'message': 'This response_format type is unavailable now (request_id: 45e69617-cfdd-4cb0-8bc2-e9ba37d4eead)', 'type': 'invalid_requ",
+        "OpenAIInvalidRequestError: Error code: 400 - {'error': {'message': 'This response_format type is unavailable now (request_id: b615d3d6-0809-4c71-ba17-63dbc49ad68f)', 'type': 'invalid_requ"
+      ]
+    },
+    "verdict": {
+      "n": 3,
+      "ok": 0,
+      "rate": 0.0,
+      "avg_seconds": 0.10666166666669596,
+      "errors": [
+        "OpenAIInvalidRequestError: Error code: 400 - {'error': {'message': 'This response_format type is unavailable now (request_id: 012789f6-8a0c-471f-b111-a8923fb09a2d)', 'type': 'invalid_requ",
+        "OpenAIInvalidRequestError: Error code: 400 - {'error': {'message': 'This response_format type is unavailable now (request_id: 2c3dc64c-451f-4e40-9e7b-1afddb98ee0c)', 'type': 'invalid_requ",
+        "OpenAIInvalidRequestError: Error code: 400 - {'error': {'message': 'This response_format type is unavailable now (request_id: 65fa0df7-104f-409f-bf4c-a20fceea2f4e)', 'type': 'invalid_requ"
+      ]
+    }
+  },
+  "runs": {
+    "function_calling": {
+      "candidate": {
+        "n": 20,
+        "ok": 20,
+        "rate": 1.0,
+        "avg_seconds": 1.0341009849999865,
+        "errors": []
+      },
+      "verdict": {
+        "n": 20,
+        "ok": 20,
+        "rate": 1.0,
+        "avg_seconds": 0.936332935000064,
+        "errors": [],
+        "verdict_correct": 20,
+        "verdict_accuracy": 1.0,
+        "verdict_mistakes": []
+      }
+    },
+    "json_mode": {
+      "candidate": {
+        "n": 20,
+        "ok": 20,
+        "rate": 1.0,
+        "avg_seconds": 0.7960690500000055,
+        "errors": []
+      },
+      "verdict": {
+        "n": 20,
+        "ok": 20,
+        "rate": 1.0,
+        "avg_seconds": 0.9114286150001135,
+        "errors": [],
+        "verdict_correct": 19,
+        "verdict_accuracy": 0.95,
+        "verdict_mistakes": [
+          [
+            "迟到 10 分钟会被扣一天工资",
+            "矛盾",
+            "无关"
+          ]
+        ]
+      }
+    }
+  },
+  "recommended_method": "function_calling",
+  "worst_schema_rate_by_method": {
+    "function_calling": 1.0,
+    "json_mode": 1.0
+  }
+}
