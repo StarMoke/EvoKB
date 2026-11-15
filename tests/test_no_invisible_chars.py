@@ -8,7 +8,7 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SCAN_DIRS = ("app", "scripts", "alembic", "tests")
+SCAN_DIRS = ("app", "scripts", "alembic", "tests", "ui")
 FORBIDDEN = {
     chr(0xFEFF): "BOM U+FEFF",
     chr(0x200B): "零宽空格 U+200B",

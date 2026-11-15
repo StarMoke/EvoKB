@@ -3,6 +3,7 @@ from typing import List
 from fastapi import APIRouter
 from pydantic import BaseModel
 
+from app.config import settings
 from app.rag.qa import get_engine
 
 router = APIRouter(prefix="/api", tags=["qa"])
@@ -32,6 +33,8 @@ class AskResponse(BaseModel):
     is_gap: bool
     # full 完整 / partial 只答了一部分 / none 资料里没有；partial 和 none 都算缺口
     answer_status: str = "full"
+    # 检索置信度低于配置里的阈值。只用来给前端提示，不参与缺口判定（相似度区分不开缺口，见 Day 5/7）
+    low_confidence: bool = False
 
 
 @router.post("/ask", response_model=AskResponse)
@@ -46,4 +49,5 @@ def ask(req: AskRequest):
         confidence=result["confidence"],
         is_gap=result["is_gap"],
         answer_status=result["answer_status"],
+        low_confidence=result["confidence"] < settings.low_confidence_threshold,
     )

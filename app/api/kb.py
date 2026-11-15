@@ -2,13 +2,14 @@ import re
 import shutil
 import uuid
 from pathlib import Path, PureWindowsPath
-from typing import Optional
+from typing import List, Optional
 
 from fastapi import APIRouter, HTTPException, UploadFile
 from pydantic import BaseModel
+from sqlalchemy import func
 
 from app.config import settings
-from app.db.models import KnowledgeBase
+from app.db.models import Document, KnowledgeBase
 from app.db.session import SessionLocal
 from app.index.vector_store import get_vector_store
 from app.ingest.loader import ingest_document
@@ -33,6 +34,31 @@ def safe_upload_name(raw: Optional[str]) -> str:
     if name in ("", ".", ".."):
         raise HTTPException(status_code=400, detail="文件名无效")
     return name
+
+
+class KBInfo(BaseModel):
+    kb_id: str
+    name: str
+    description: str = ""
+    document_count: int = 0
+
+
+@router.get("/kb", response_model=List[KBInfo])
+def list_kbs():
+    """知识库列表（按创建时间升序，问答页用它让人选知识库）"""
+    db = SessionLocal()
+    try:
+        counts = dict(
+            db.query(Document.kb_id, func.count(Document.id)).group_by(Document.kb_id).all()
+        )
+        rows = db.query(KnowledgeBase).order_by(KnowledgeBase.created_at).all()
+        return [
+            KBInfo(kb_id=kb.id, name=kb.name, description=kb.description or "",
+                   document_count=counts.get(kb.id, 0))
+            for kb in rows
+        ]
+    finally:
+        db.close()
 
 
 @router.post("/kb", response_model=CreateKBResponse)

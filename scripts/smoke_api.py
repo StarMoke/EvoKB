@@ -17,6 +17,11 @@
   - 并发请求全部成功（共享引擎在多线程下没问题）
   - 答案状态正确：可答题 full，不可答题 none
 
+页面部分（同一个真实服务）：
+  - 页面脚本在「项目根不在 sys.path」的环境里也能 import（Streamlit 运行时就是这样）
+  - 问答页用真实客户端打真实后端：可答题显示「完整回答」+ 答案 + 引用，不可答题显示缺口
+  - 真正的 `streamlit run` 能起来，健康检查和首页都是 200
+
 用法: python scripts/smoke_api.py
 """
 
@@ -148,6 +153,74 @@ def start_api(workdir: Path):
     return proc, base, ready, first_kb_id(db_copy), log
 
 
+UI_HOME = _PROJECT_ROOT / "ui" / "app.py"
+UI_PAGE = _PROJECT_ROOT / "ui" / "pages" / "1_问答.py"
+
+
+def ui_checks(base: str, kb_id: str, workdir: Path) -> None:
+    from streamlit.testing.v1 import AppTest  # 只在要测页面时才导入
+
+    env = {**os.environ, "EVOKB_API_URL": base, "PYTHONIOENCODING": "utf-8"}
+    env.pop("PYTHONPATH", None)  # 不能靠 PYTHONPATH 把项目根带进去，否则测不出导入问题
+
+    # A) 页面脚本独立运行（cwd 在项目外，sys.path[0] 是脚本所在目录）也能 import
+    for script in (UI_HOME, UI_PAGE):
+        out = subprocess.run([sys.executable, str(script)], cwd=workdir, env=env, timeout=120,
+                             capture_output=True, text=True, encoding="utf-8", errors="replace")
+        output = out.stdout + out.stderr
+        bad = [w for w in ("Traceback", "ModuleNotFoundError", "ImportError") if w in output]
+        check(f"页面脚本能独立导入（cwd 在项目外）：{script.name}",
+              out.returncode == 0 and not bad, f"exit={out.returncode} {bad or ''}")
+
+    # B) 问答页用真实客户端打真实后端
+    previous = os.environ.get("EVOKB_API_URL")
+    os.environ["EVOKB_API_URL"] = base
+    try:
+        at = AppTest.from_file(str(UI_PAGE), default_timeout=120).run()
+        options = at.sidebar.selectbox(key="kb").options if not at.exception else []
+        check("问答页加载无异常，能列出知识库", not at.exception and len(options) >= 1,
+              f"知识库选项 {options}")
+
+        at.sidebar.selectbox(key="kb").select(kb_id)
+        at.chat_input[0].set_value(ANSWERABLE[0]).run()
+        md = [m.value for m in at.markdown]
+        check("可答题：页面显示「完整回答」徽章、答案和引用",
+              not at.exception and any(t.startswith(":green[") for t in md)
+              and any("500" in t for t in md) and len(at.expander) >= 1,
+              f"异常={[e.value for e in at.exception]} 引用数={len(at.expander)}")
+
+        at.chat_input[0].set_value(UNANSWERABLE).run()
+        md = [m.value for m in at.markdown]
+        captions = [c.value for c in at.caption]
+        check("不可答题：页面显示缺口（红色徽章 + 缺口提示）",
+              not at.exception and any(t.startswith(":red[") for t in md)
+              and any("已标记为知识缺口" in c for c in captions),
+              f"异常={[e.value for e in at.exception]}")
+    finally:
+        if previous is None:
+            os.environ.pop("EVOKB_API_URL", None)
+        else:
+            os.environ["EVOKB_API_URL"] = previous
+
+    # C) 真正的 streamlit run 能起来
+    port = free_port()
+    log = workdir / "streamlit.log"
+    with log.open("wb") as fh:
+        sproc = subprocess.Popen(
+            [sys.executable, "-m", "streamlit", "run", str(UI_HOME), "--server.headless", "true",
+             "--server.port", str(port), "--browser.gatherUsageStats", "false"],
+            cwd=workdir, env=env, stdout=fh, stderr=subprocess.STDOUT)
+    try:
+        wait_until(f"http://127.0.0.1:{port}/_stcore/health", sproc, log, 90)
+        root = httpx.get(f"http://127.0.0.1:{port}/", timeout=10)
+        check("streamlit run 能启动，健康检查与首页都是 200", root.status_code == 200,
+              f"首页 HTTP {root.status_code}")
+    except (RuntimeError, TimeoutError, httpx.HTTPError) as e:
+        check("streamlit run 能启动，健康检查与首页都是 200", False, f"{type(e).__name__}: {e}")
+    finally:
+        kill_tree(sproc)
+
+
 def main():
     workdir = Path(tempfile.mkdtemp(prefix="evokb-smoke-"))
     proc = None
@@ -190,6 +263,9 @@ def main():
         total = load_lines(log)
         check("处理完 12 个请求后嵌入模型仍然只加载过 1 次（没有重复加载）", len(total) == 1,
               f"日志里共加载 {len(total)} 次：{total}")
+
+        print("\n--- 页面 ---")
+        ui_checks(base, kb_id, workdir)
     except Exception as e:  # noqa: BLE001 —— 冒烟脚本要把任何失败原因打出来
         check("冒烟流程没有异常", False, f"{type(e).__name__}: {e}")
     finally:
@@ -198,7 +274,7 @@ def main():
         shutil.rmtree(workdir, ignore_errors=True)
 
     print("\n" + "=" * 70)
-    print("结论：" + ("API 冒烟通过" if not failures else f"{len(failures)} 项失败"))
+    print("结论：" + ("冒烟通过（API + 页面）" if not failures else f"{len(failures)} 项失败"))
     if failures:
         raise SystemExit(1)
 

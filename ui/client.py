@@ -1,0 +1,86 @@
+"""前端用的后端客户端：只通过 HTTP 调 FastAPI，不 import 任何后端代码
+
+设计文档 §3.1：前端（Streamlit）──HTTP──▶ FastAPI。这样前端和后端可以分开部署，
+也不会因为 import 后端模块而在前端进程里再加载一遍嵌入模型。
+
+所有失败都转成 ApiError，message 已经是写给用户看的话，页面直接显示即可。
+"""
+
+import os
+from typing import Any, Dict, List, Optional
+
+import httpx
+
+DEFAULT_API_URL = "http://127.0.0.1:8000"
+DEFAULT_TIMEOUT = 120.0  # 秒：问答要调大模型，慢的时候十几秒也正常
+
+
+def default_api_url() -> str:
+    return os.environ.get("EVOKB_API_URL", DEFAULT_API_URL)
+
+
+class ApiError(Exception):
+    """调用后端失败。str(e) 就是给用户看的说明。"""
+
+
+def _error_detail(resp: httpx.Response) -> str:
+    """尽量取出后端写的错误原因（FastAPI 的 {"detail": ...}），取不到就截一段原文"""
+    try:
+        detail = resp.json().get("detail")
+    except (ValueError, AttributeError):
+        detail = None
+    if isinstance(detail, str):
+        return detail
+    if isinstance(detail, list):  # 422：参数校验错误，每项有 msg
+        msgs = [str(item.get("msg", item)) if isinstance(item, dict) else str(item)
+                for item in detail]
+        return "；".join(msgs)
+    return (resp.text or "").strip()[:200] or "没有错误说明"
+
+
+class EvoKBClient:
+    def __init__(
+        self,
+        base_url: Optional[str] = None,
+        timeout: float = DEFAULT_TIMEOUT,
+        transport: Optional[httpx.BaseTransport] = None,  # 测试时注入 MockTransport
+    ):
+        self.base_url = (base_url or default_api_url()).strip().rstrip("/")
+        self.timeout = timeout
+        self._transport = transport
+
+    def _request(self, method: str, path: str, **kwargs) -> Any:
+        try:
+            with httpx.Client(base_url=self.base_url, timeout=self.timeout,
+                              transport=self._transport) as client:
+                resp = client.request(method, path, **kwargs)
+        except httpx.ConnectError:
+            raise ApiError(
+                f"连不上后端 {self.base_url}。请先启动后端：uv run uvicorn app.main:app"
+            ) from None
+        except httpx.TimeoutException:
+            raise ApiError(
+                f"后端超过 {self.timeout:.0f} 秒没有响应（可能正在加载模型或等待大模型），稍后再试"
+            ) from None
+        except httpx.InvalidURL:
+            raise ApiError(f"后端地址不合法：{self.base_url}") from None
+        except httpx.HTTPError as e:
+            raise ApiError(f"请求后端失败：{type(e).__name__}") from None
+
+        if resp.status_code >= 400:
+            raise ApiError(f"后端返回 {resp.status_code}：{_error_detail(resp)}")
+        try:
+            return resp.json()
+        except ValueError:
+            raise ApiError("后端返回了无法解析的内容") from None
+
+    def health(self) -> Dict[str, Any]:
+        return self._request("GET", "/api/health")
+
+    def list_kbs(self) -> List[Dict[str, Any]]:
+        return self._request("GET", "/api/kb")
+
+    def ask(self, kb_id: str, question: str, top_k: int = 5) -> Dict[str, Any]:
+        return self._request(
+            "POST", "/api/ask", json={"kb_id": kb_id, "question": question, "top_k": top_k}
+        )

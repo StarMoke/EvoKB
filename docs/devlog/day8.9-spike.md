@@ -53,7 +53,7 @@ ruff: All checks passed     pytest: 183 passed（spike 脚本不进 pytest，需
 
 - 第 7 条：每次请求重建 `RAGEngine`；`upload_document` 是 `async def` 却做同步重活 → **已处理，见 `day8.10-qa-page.md`**
 - 第 10 条：设计文档 §6.2、embedding 选型未同步，需补 ADR
-- Day 8 的 Streamlit 问答页
+- Day 8 的 Streamlit 问答页 → **已处理，见 `day8.10-qa-page.md`**
 
 ## 知识点
 

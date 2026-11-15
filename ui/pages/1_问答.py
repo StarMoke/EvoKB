@@ -1,0 +1,89 @@
+"""问答页：选知识库、提问，显示答案、回答状态、引用来源
+
+只通过 HTTP 调后端（ui/client.py），不 import 后端代码。
+「答错了」按钮目前只是占位——纠正接口在 Day 14 实现，这里不假装保存了什么。
+"""
+
+import sys
+from pathlib import Path
+
+# Streamlit 运行时 sys.path 里是脚本所在目录，不是项目根；补上才能 import ui.*
+_ROOT = Path(__file__).resolve().parents[2]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+
+import streamlit as st  # noqa: E402
+
+from ui.client import ApiError, EvoKBClient, default_api_url  # noqa: E402
+from ui.view import (  # noqa: E402
+    citation_title,
+    confidence_caption,
+    kb_label,
+    status_markdown,
+    to_markdown,
+)
+
+st.set_page_config(page_title="问答 · EvoKB", page_icon="💬")
+st.title("💬 知识库问答")
+
+if "history" not in st.session_state:
+    st.session_state.history = []
+
+with st.sidebar:
+    api_url = st.text_input("后端地址", value=default_api_url(), key="api_url")
+    top_k = st.slider("检索片段数 top_k", min_value=1, max_value=10, value=5, key="top_k")
+    if st.button("清空对话", key="clear"):
+        st.session_state.history = []
+
+client = EvoKBClient(api_url)
+
+try:
+    kbs = client.list_kbs()
+except ApiError as e:
+    st.error(str(e))
+    st.stop()
+
+if not kbs:
+    st.info("后端里还没有知识库。先运行 `python scripts/upload_corpus.py` 导入语料，"
+            "或调用 `POST /api/kb` 创建。")
+    st.stop()
+
+labels = {kb["kb_id"]: kb_label(kb) for kb in kbs}
+kb_id = st.sidebar.selectbox("知识库", list(labels), format_func=labels.get, key="kb")
+
+
+def render_turn(idx: int, turn: dict) -> None:
+    with st.chat_message("user"):
+        st.markdown(to_markdown(turn["question"]))
+    with st.chat_message("assistant"):
+        if turn.get("error"):
+            st.error(turn["error"])
+            return
+        r = turn["result"]
+        st.markdown(status_markdown(r["answer_status"]))
+        st.markdown(to_markdown(r["answer"]))
+        st.caption(confidence_caption(r["confidence"], r.get("low_confidence", False)))
+        if r.get("low_confidence"):
+            st.warning("检索置信度偏低：找到的资料和问题可能不太相关，答案请谨慎对待。")
+        if r["is_gap"]:
+            st.caption("📌 已标记为知识缺口（缺口池还在开发中，目前只记录在问答记录里）")
+        for c in r["citations"]:
+            with st.expander(citation_title(c)):
+                st.markdown("> " + to_markdown(c.get("snippet", "")))
+        if st.button("答错了", key=f"wrong_{idx}", help="用来提交正确说法（功能开发中）"):
+            st.info("纠正功能还没接入：这次点击不会被保存。")
+
+
+for i, past in enumerate(st.session_state.history):
+    render_turn(i, past)
+
+question = st.chat_input("输入问题，例如：一线城市员工住宿标准是多少？")
+if question:
+    turn = {"question": question}
+    with st.spinner("检索并生成答案…"):
+        try:
+            turn["result"] = client.ask(kb_id, question, top_k)
+        except ApiError as e:
+            turn["error"] = str(e)
+    st.session_state.history.append(turn)
+    render_turn(len(st.session_state.history) - 1, turn)

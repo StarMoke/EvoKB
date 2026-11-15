@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     # 服务启动时预加载嵌入模型（冷加载约 48 秒），省得第一个请求白等；测试里关掉
     preload_models: bool = True
 
+    # 检索置信度（最大相似度 ×100）低于它时，接口返回 low_confidence=true，页面显示提示。
+    # 只做告警，不参与缺口判定。初值 62 取自 Day 7 的 13 条样本（可答 66–76、不可答 42–61），
+    # 后来 18 题验收里最低的可答题是 64——样本很小，**未校准**，Day 9 用 80 题再定。
+    low_confidence_threshold: int = 62
+
     # 存储位置：默认都在项目根目录下。
     # 做独立实验 / 测试时用环境变量覆盖（DATABASE_URL / CHROMA_PATH / UPLOAD_DIR），
     # 每组实验一套库，互不污染（设计文档 §9.7、实施计划 Day 31）。

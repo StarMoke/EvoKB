@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SCAN_DIRS = ("app", "scripts", "alembic")
+SCAN_DIRS = ("app", "scripts", "alembic", "ui")
 # 盘符路径：D:/ 或 D:\
 DRIVE_PATH = re.compile(r"""(?<![A-Za-z0-9])[A-Za-z]:[/\\]""")
 
