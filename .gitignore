@@ -29,3 +29,10 @@ chroma_data/
 # 数据库迁移前的本地备份（保留但不入版本库）
 *.db.bak*
 evokb.db.bak*
+
+# 独立实验的运行产物（向量库/数据库/缓存都能从 env.sh + upload_corpus.py 重建）
+# 只保留 env.sh 和结果 json，不提交索引本体
+experiments/runs/*/chroma/
+experiments/runs/*/uploads/
+experiments/runs/*/*.db
+experiments/runs/*/llm_cache.db
