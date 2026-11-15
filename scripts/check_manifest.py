@@ -67,7 +67,7 @@ def main():
     print("=" * 68)
     for name, expect_chars, expect_bytes in [
         ("ingest", 5966, 25836),
-        ("heldout", 1231, 5741),
+        ("heldout", 4176, 17544),
         ("v2", 2572, 11447),
     ]:
         _, chars, nbytes = dir_stats(name)
@@ -84,9 +84,9 @@ def main():
     totals = [dir_stats(d) for d in ("ingest", "heldout", "v2")]
     total_chars = sum(t[1] for t in totals)
     total_bytes = sum(t[2] for t in totals)
-    check("总中文字 = 9769", total_chars == 9769, f"实际 {total_chars}")
-    check("总字节 = 43024", total_bytes == 43024, f"实际 {total_bytes}")
-    check("MANIFEST 里写着总字节 43024", "43024" in text)
+    check("总中文字 = 12714", total_chars == 12714, f"实际 {total_chars}")
+    check("总字节 = 54827", total_bytes == 54827, f"实际 {total_bytes}")
+    check("MANIFEST 里写着总字节 54827", "54827" in text)
 
     print("\n" + "=" * 68)
     print("2. 版本改动处数")
@@ -133,6 +133,7 @@ def main():
     check("_archive_dup 存在", archive.exists())
     check("_archive_dup 有 6 份", len(list(archive.glob("*.md"))) == 6)
     check("ingest 有 9 份", len(list((CORPUS / "ingest").glob("*.md"))) == 9)
+    check("heldout 有 6 份", len(list((CORPUS / "heldout").glob("*.md"))) == 6)
     check("MANIFEST 写明归档不入库", "已归档、不入库" in text)
 
     print("\n" + "=" * 68)
