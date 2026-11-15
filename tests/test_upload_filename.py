@@ -54,7 +54,7 @@ def upload_env(monkeypatch):
             return 3
 
     monkeypatch.setattr(kb_module, "ingest_document", fake_ingest)
-    monkeypatch.setattr(kb_module, "VectorStore", FakeStore)
+    monkeypatch.setattr(kb_module, "get_vector_store", lambda: FakeStore())
     return calls, TestClient(app)
 
 

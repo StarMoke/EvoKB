@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path
 
 from langchain_core.globals import get_llm_cache, set_llm_cache
@@ -5,6 +6,9 @@ from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_openai import ChatOpenAI
 
 from app.config import settings
+
+# 借用 uvicorn 已配置好的日志器：普通命名的日志器在 uvicorn 下默认没有 handler，INFO 看不到
+SERVER_LOG = logging.getLogger("uvicorn.error")
 
 
 def ensure_llm_cache() -> None:
@@ -37,7 +41,12 @@ def get_llm():
 
 
 def get_embeddings():
-    """获取嵌入模型实例（本地 HuggingFace 模型）"""
+    """获取嵌入模型实例（本地 HuggingFace 模型）
+
+    每调用一次就真的加载一次模型：进程里第一次约 40–50 秒（含 torch 等库的导入），
+    之后每次约 1–4 秒。所以日志里留一行，冒烟测试靠数这行来确认「只加载了一次」。
+    """
+    SERVER_LOG.info("加载嵌入模型 %s", settings.embedding_model)
     return HuggingFaceEmbeddings(
         model_name=settings.embedding_model,
         model_kwargs={"device": "cpu"},

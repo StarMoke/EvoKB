@@ -23,6 +23,8 @@ class Settings(BaseSettings):
 
     # 嵌入模型
     embedding_model: str = "BAAI/bge-small-zh-v1.5"
+    # 服务启动时预加载嵌入模型（冷加载约 48 秒），省得第一个请求白等；测试里关掉
+    preload_models: bool = True
 
     # 存储位置：默认都在项目根目录下。
     # 做独立实验 / 测试时用环境变量覆盖（DATABASE_URL / CHROMA_PATH / UPLOAD_DIR），

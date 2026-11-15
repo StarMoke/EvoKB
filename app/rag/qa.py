@@ -1,7 +1,9 @@
 import hashlib
 import json
 import re
+import threading
 import uuid
+from functools import lru_cache
 from typing import Dict, List, Optional
 
 from langchain_core.output_parsers import StrOutputParser
@@ -9,7 +11,7 @@ from langchain_core.prompts import ChatPromptTemplate
 
 from app.db.models import Document, QARecord
 from app.db.session import SessionLocal
-from app.index.vector_store import VectorStore
+from app.index.vector_store import get_vector_store
 from app.llm.client import get_llm
 
 NO_ANSWER = "我不知道"
@@ -169,11 +171,16 @@ def summarize_retrieved(results: List[Dict]) -> List[Dict]:
 
 
 class RAGEngine:
-    """RAG 问答引擎（带引用溯源）"""
+    """RAG 问答引擎（带引用溯源）
 
-    def __init__(self):
-        self.vector_store = VectorStore()
-        self.llm = get_llm()
+    向量库默认取进程内共享的那一个（不会重复加载嵌入模型）；
+    也可以注入自己的 vector_store / llm，测试和独立实验用。
+    接口里请用 get_engine() 取共享引擎，不要每个请求 RAGEngine() 一次。
+    """
+
+    def __init__(self, vector_store=None, llm=None):
+        self.vector_store = vector_store if vector_store is not None else get_vector_store()
+        self.llm = llm if llm is not None else get_llm()
 
     def ask(self, kb_id: str, question: str, top_k: int = 5) -> Dict:
         results = self.vector_store.search(kb_id, question, top_k=top_k)
@@ -271,3 +278,24 @@ class RAGEngine:
             db.commit()
         finally:
             db.close()
+
+
+# ---------- 进程内共享的引擎 ----------
+_engine_lock = threading.Lock()
+
+
+@lru_cache(maxsize=1)
+def _build_engine() -> "RAGEngine":
+    return RAGEngine()
+
+
+def get_engine() -> "RAGEngine":
+    """取进程内共享的 RAGEngine（第一次调用时才构造，会加载嵌入模型）。"""
+    with _engine_lock:
+        return _build_engine()
+
+
+def reset_engine() -> None:
+    """丢弃共享引擎（测试用）"""
+    with _engine_lock:
+        _build_engine.cache_clear()

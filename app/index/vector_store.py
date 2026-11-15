@@ -1,5 +1,7 @@
 """向量存储管理：Chroma 双集合（文档 + 经验）"""
 
+import threading
+from functools import lru_cache
 from typing import Dict, List, Optional
 
 import chromadb
@@ -279,3 +281,32 @@ class VectorStore:
             "missing_vector_id": missing_vector_id,
             "ok": ok,
         }
+
+
+# ---------- 进程内共享的实例 ----------
+# 构造 VectorStore 要加载嵌入模型：进程里第一次约 40–50 秒（冷启动），之后每次约 1–4 秒
+# （实测，见 docs/adr/0001-技术选型验证.md）。如果每个请求都 new 一个，首个请求要卡几十秒，
+# 之后每个请求还要白多花几秒并重复占用内存，所以进程里只建一个、大家共用。
+# 加锁是因为 FastAPI 的同步接口跑在线程池里，首批并发请求可能同时走到构造这一步。
+_store_lock = threading.Lock()
+
+
+@lru_cache(maxsize=1)
+def _build_vector_store() -> "VectorStore":
+    return VectorStore()
+
+
+def get_vector_store() -> "VectorStore":
+    """取进程内共享的 VectorStore（第一次调用时才构造）。
+
+    注意：位置取自第一次构造时的 settings.chroma_path；之后改配置不会重建，
+    需要换库（比如跑独立实验）请重启进程，或在测试里调用 reset_vector_store()。
+    """
+    with _store_lock:
+        return _build_vector_store()
+
+
+def reset_vector_store() -> None:
+    """丢弃共享实例（测试用）"""
+    with _store_lock:
+        _build_vector_store.cache_clear()

@@ -3,7 +3,7 @@ from typing import List
 from fastapi import APIRouter
 from pydantic import BaseModel
 
-from app.rag.qa import RAGEngine
+from app.rag.qa import get_engine
 
 router = APIRouter(prefix="/api", tags=["qa"])
 
@@ -37,7 +37,7 @@ class AskResponse(BaseModel):
 @router.post("/ask", response_model=AskResponse)
 def ask(req: AskRequest):
     """RAG 问答"""
-    engine = RAGEngine()
+    engine = get_engine()  # 进程内共享，不要每个请求重建（会重新加载嵌入模型）
     result = engine.ask(req.kb_id, req.question, req.top_k)
 
     return AskResponse(

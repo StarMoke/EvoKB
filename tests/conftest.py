@@ -20,6 +20,8 @@ os.environ["DATABASE_URL"] = f"sqlite:///{(_TMP / 'test.db').as_posix()}"
 os.environ["CHROMA_PATH"] = (_TMP / "chroma").as_posix()
 os.environ["UPLOAD_DIR"] = (_TMP / "uploads").as_posix()
 os.environ["LLM_CACHE_PATH"] = (_TMP / "llm_cache.db").as_posix()
+# 测试里 with TestClient(app) 会触发 lifespan；别让它去加载真实的嵌入模型
+os.environ["PRELOAD_MODELS"] = "false"
 
 atexit.register(shutil.rmtree, _TMP, ignore_errors=True)
 

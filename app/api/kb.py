@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from app.config import settings
 from app.db.models import KnowledgeBase
 from app.db.session import SessionLocal
-from app.index.vector_store import VectorStore
+from app.index.vector_store import get_vector_store
 from app.ingest.loader import ingest_document
 
 router = APIRouter(prefix="/api", tags=["knowledge_base"])
@@ -53,8 +53,12 @@ def create_kb(req: CreateKBRequest):
 
 
 @router.post("/kb/{kb_id}/documents")
-async def upload_document(kb_id: str, file: UploadFile):
-    """上传文档"""
+def upload_document(kb_id: str, file: UploadFile):
+    """上传文档
+
+    用普通 def 而不是 async def：下面全是同步的重活（读写文件、解析、向量化），
+    async def 会在事件循环里直接执行、卡住整个服务；普通 def 由 FastAPI 放进线程池。
+    """
     # 文件名来自客户端，不可信：先清理，再校验（要在 try 之外，否则 400 会被包成 500）
     safe_name = safe_upload_name(file.filename)
 
@@ -75,8 +79,7 @@ async def upload_document(kb_id: str, file: UploadFile):
         doc_id = ingest_document(kb_id, str(file_path), safe_name)
 
         # 写入向量库（统一路径：回写 vector_id、metadata 补 header_path）
-        vector_store = VectorStore()
-        chunk_count = vector_store.add_document_chunks(kb_id, doc_id)
+        chunk_count = get_vector_store().add_document_chunks(kb_id, doc_id)
 
         return {"document_id": doc_id, "status": "ready", "chunks": chunk_count}
     except Exception as e:

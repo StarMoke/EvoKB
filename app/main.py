@@ -1,10 +1,33 @@
+import logging
+import time
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
 from app.api.kb import router as kb_router
 from app.api.qa import router as qa_router
 from app.config import settings
+from app.rag.qa import get_engine
 
-app = FastAPI(title=settings.app_name)
+logger = logging.getLogger("uvicorn.error")  # 同 app/llm/client.py：借用 uvicorn 的日志器
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """服务启动时先把嵌入模型加载好：否则第一个请求要白等几十秒。
+
+    uvicorn 要等这里跑完才开始接请求，所以 /api/health 一能访问就说明模型已就绪。
+    测试里设 PRELOAD_MODELS=false 跳过（见 tests/conftest.py）。
+    """
+    if settings.preload_models:
+        start = time.perf_counter()
+        logger.info("预加载嵌入模型…")
+        get_engine()
+        logger.info("预加载完成，用时 %.1fs", time.perf_counter() - start)
+    yield
+
+
+app = FastAPI(title=settings.app_name, lifespan=lifespan)
 
 # 注册路由
 app.include_router(kb_router)
