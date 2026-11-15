@@ -55,9 +55,12 @@ class Chunk(Base):
     id = Column(String, primary_key=True)
     document_id = Column(String, ForeignKey("documents.id"), nullable=False)
     content = Column(Text, nullable=False)
-    content_hash = Column(String(64), nullable=False)  # SHA-256
+    # 规范化空白后的 SHA-256（app/ingest/hashing.py）
+    content_hash = Column(String(64), nullable=False)
     header_path = Column(String(500))  # 标题路径，如"差旅制度 > 住宿标准 > 一线城市"
-    sequence = Column(Integer, default=0)  # 小节内序号
+    # 整篇文档里的顺序号（第几个 chunk），**不是**小节内序号：上游多一节会让后面全部偏移。
+    # Day 29 对齐新旧版本时要按 header_path 分组重新计算小节内序号（ADR 0002）
+    sequence = Column(Integer, default=0)
     status = Column(String(20), default=ChunkStatus.ACTIVE.value)
     vector_id = Column(String)  # Chroma 里的 id
     created_at = Column(String, default=lambda: datetime.now(timezone.utc).isoformat())

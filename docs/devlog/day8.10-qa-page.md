@@ -147,6 +147,6 @@ ruff: All checks passed     pytest: 250 passed（原 196，新增 54）
 
 ## 仍未处理（Day 9 之前，评审清单）
 
-- 第 10 条：设计文档 §6.2（缺口判定改为回答状态、新增 `answer_status` / `low_confidence` / `GET /api/kb`）、embedding 选型（bge-small-zh）未同步，需补文档
+- 第 10 条：设计文档 §6.2（缺口判定改为回答状态、新增 `answer_status` / `low_confidence` / `GET /api/kb`）、embedding 选型（bge-small-zh）未同步，需补文档 → **已处理，见 `day8.11-docs-sync.md`**
 - `langchain-community` 已停止维护（`SQLiteCache`、PDF / Docx loader 还在用它）
-- 实施计划里 Day 12 要改成「向量粗筛 + LLM 判重」两阶段（依据见 ADR 0001）
+- 实施计划里 Day 12 要改成「向量粗筛 + LLM 判重」两阶段（依据见 ADR 0001）→ **已处理，见 `day8.11-docs-sync.md`**
