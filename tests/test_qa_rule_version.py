@@ -79,7 +79,9 @@ def test_rule_version_changes_with_hints():
 
 
 def test_rule_version_changes_with_label():
-    assert compute_rule_version(SYSTEM_PROMPT, REFUSAL_HINTS, label="status-v3") != RULE_VERSION
+    # 不能写死某个标签：RULE_LABEL 以后还会 +1，写死的标签迟早恰好等于当前值
+    assert compute_rule_version(SYSTEM_PROMPT, REFUSAL_HINTS, label=RULE_LABEL + "-next") \
+        != RULE_VERSION
 
 
 def test_new_records_carry_rule_version(session_factory):

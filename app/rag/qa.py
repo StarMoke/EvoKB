@@ -13,7 +13,16 @@ from app.index.vector_store import VectorStore
 from app.llm.client import get_llm
 
 NO_ANSWER = "我不知道"
-CITATION_RE = re.compile(r"\[(\d+)\]")
+
+# 引用标记：兼容半角 / 全角括号、逗号 / 顿号分隔的多个编号、连续区间。
+# 例：[1]  【1】  [1,2]  [1，2]  [1、2]  [1-3]  [1][2]
+# 编号限 1–3 位，所以 [2024] 这类年份不会被当成引用。
+_NUM = r"\d{1,3}"
+_RANGE_SEP = r"[-–—~～]"
+_LIST_SEP = r"[,，、;；]"
+_ITEM = rf"{_NUM}(?:\s*{_RANGE_SEP}\s*{_NUM})?"
+CITATION_RE = re.compile(rf"[\[【［]\s*({_ITEM}(?:\s*{_LIST_SEP}\s*{_ITEM})*)\s*[\]】］]")
+MAX_RANGE_SPAN = 20  # [1-99] 这种夸张区间当作不是引用
 
 # 回答状态：模型在第一行自报，系统据此判缺口（比只认「我不知道」可靠）
 STATUS_FULL = "full"  # 资料足以完整回答
@@ -50,7 +59,7 @@ SYSTEM_PROMPT = """你是企业知识库助手。请严格根据给定资料回�
 # 前缀是人工语义标签——改了 resolve_status 之类的判定逻辑要手动 +1（哈希看不到代码逻辑）；
 # 后缀由提示词和兜底词表自动算出——改了它们版本会自动变，不靠人记得。
 # 没有 rule_version 的记录一律视为历史 / 调试数据，统计时必须排除。
-RULE_LABEL = "status-v2"
+RULE_LABEL = "status-v3"  # v3：引用解析兼容 【1】/[1,2]/[1-3]，会改变「有无引用」从而改变判定
 
 
 def compute_rule_version(prompt: str, hints: tuple, label: str = RULE_LABEL) -> str:
@@ -61,13 +70,26 @@ def compute_rule_version(prompt: str, hints: tuple, label: str = RULE_LABEL) -> 
 RULE_VERSION = compute_rule_version(SYSTEM_PROMPT, REFUSAL_HINTS)
 
 
+def extract_citation_indices(text: str) -> List[int]:
+    """按首次出现的顺序取出答案里所有引用编号（去重），支持列表和区间。"""
+    found: List[int] = []
+    for match in CITATION_RE.finditer(text or ""):
+        for part in re.split(_LIST_SEP, match.group(1)):
+            bounds = re.split(rf"\s*{_RANGE_SEP}\s*", part.strip())
+            if len(bounds) == 2:
+                lo, hi = int(bounds[0]), int(bounds[1])
+                numbers = range(lo, hi + 1) if 0 <= hi - lo <= MAX_RANGE_SPAN else []
+            else:
+                numbers = [int(bounds[0])]
+            for n in numbers:
+                if n not in found:
+                    found.append(n)
+    return found
+
+
 def parse_citations(answer: str, results: List[Dict], doc_names: Dict[str, str]) -> List[Dict]:
-    """把答案里的 [n] 映射回检索片段，只返回真正被引用到的（results[0] 对应 [1]）"""
-    used: List[int] = []
-    for match in CITATION_RE.finditer(answer or ""):
-        idx = int(match.group(1))
-        if 1 <= idx <= len(results) and idx not in used:
-            used.append(idx)
+    """把答案里的引用编号映射回检索片段，只返回真正被引用到的（results[0] 对应 [1]）"""
+    used = [i for i in extract_citation_indices(answer) if 1 <= i <= len(results)]
 
     citations = []
     for idx in used:

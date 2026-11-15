@@ -1,4 +1,3 @@
-import hashlib
 import uuid
 from pathlib import Path
 from typing import List, Tuple
@@ -11,6 +10,7 @@ from app.db.enums import ChunkStatus, DocumentStatus
 from app.db.models import Chunk, Document
 from app.db.session import SessionLocal
 from app.ingest.doc_key import parse_doc_key
+from app.ingest.hashing import content_hash
 from app.ingest.splitter import is_markdown, split_markdown_by_headers
 
 
@@ -91,12 +91,11 @@ def ingest_document(kb_id: str, file_path: str, file_name: str) -> str:
 
         # 4. 入库
         for idx, (chunk_text, header_path) in enumerate(chunks_data):
-            content_hash = hashlib.sha256(chunk_text.encode()).hexdigest()
             chunk = Chunk(
                 id=str(uuid.uuid4()),
                 document_id=doc.id,
                 content=chunk_text,
-                content_hash=content_hash,
+                content_hash=content_hash(chunk_text),  # 先规范化空白，排版变化不算内容变化
                 header_path=header_path,
                 sequence=idx,
                 status=ChunkStatus.ACTIVE.value,

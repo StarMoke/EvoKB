@@ -9,6 +9,7 @@
 - 超长小节会再按字符兜底切分，但保留同一个 header_path
 """
 
+import re
 from typing import Dict, List, Tuple
 
 from langchain_core.documents import Document
@@ -26,6 +27,19 @@ HEADERS_TO_SPLIT_ON: List[Tuple[str, str]] = [
 
 DEFAULT_MAX_CHARS = 800
 DEFAULT_OVERLAP = 100
+
+# LangChain 的 MarkdownHeaderTextSplitter 会把「普通空格以外的所有空白」整个吞掉：
+# 制表符、全角空格、不换行空格、零宽空格、BOM、\v、\f ——「餐饮<TAB>100」会变成「餐饮100」，
+# 「第一条<全角空格>总则」会变成「第一条总则」，两个词被粘在一起（检索和哈希都会受影响）。
+# 所以在交给它之前先规范化：分隔类空白换成普通空格，不可见字符直接删掉。
+# 用转义写，别在源码里放不可见字符。
+_INVISIBLE = re.compile(r"[\ufeff\u200b]")
+_INLINE_SEPARATORS = re.compile(r"[\t\u3000\xa0\x0b\x0c]")
+
+
+def _normalize_inline_whitespace(content: str) -> str:
+    content = content.replace("\r\n", "\n").replace("\r", "\n")
+    return _INLINE_SEPARATORS.sub(" ", _INVISIBLE.sub("", content))
 
 
 def _build_header_path(metadata: Dict[str, str]) -> str:
@@ -74,6 +88,7 @@ def split_markdown_by_headers(
 
     返回 [(chunk_text, header_path), ...]
     """
+    content = _normalize_inline_whitespace(content)
     content = _normalize_header_block(content)
 
     header_splitter = MarkdownHeaderTextSplitter(

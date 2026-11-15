@@ -1,6 +1,8 @@
+import re
 import shutil
 import uuid
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
+from typing import Optional
 
 from fastapi import APIRouter, HTTPException, UploadFile
 from pydantic import BaseModel
@@ -24,6 +26,15 @@ class CreateKBResponse(BaseModel):
     name: str
 
 
+def safe_upload_name(raw: Optional[str]) -> str:
+    """只保留文件名本身：去掉任何目录部分（兼容 / 与 \\），去掉控制字符，拒绝空名与 . / .."""
+    name = PureWindowsPath(raw or "").name  # PureWindowsPath 同时把 / 和 \\ 当分隔符
+    name = re.sub(r"[\x00-\x1f]", "", name).strip()
+    if name in ("", ".", ".."):
+        raise HTTPException(status_code=400, detail="文件名无效")
+    return name
+
+
 @router.post("/kb", response_model=CreateKBResponse)
 def create_kb(req: CreateKBRequest):
     """创建知识库"""
@@ -44,17 +55,24 @@ def create_kb(req: CreateKBRequest):
 @router.post("/kb/{kb_id}/documents")
 async def upload_document(kb_id: str, file: UploadFile):
     """上传文档"""
-    # 保存文件到临时目录
+    # 文件名来自客户端，不可信：先清理，再校验（要在 try 之外，否则 400 会被包成 500）
+    safe_name = safe_upload_name(file.filename)
+
     upload_dir = Path(settings.upload_dir)
     upload_dir.mkdir(parents=True, exist_ok=True)
 
-    file_path = upload_dir / file.filename
-    with file_path.open("wb") as f:
-        shutil.copyfileobj(file.file, f)
+    # 磁盘上加唯一前缀：同名文件并发上传互不覆盖；文档名仍用清理后的原名
+    file_path = upload_dir / f"{uuid.uuid4().hex}_{safe_name}"
+    if file_path.resolve().parent != upload_dir.resolve():
+        raise HTTPException(status_code=400, detail="文件名无效")
 
     try:
+        # 保存到临时目录（放进 try，写入中途失败也能清理）
+        with file_path.open("wb") as f:
+            shutil.copyfileobj(file.file, f)
+
         # 摄取文档
-        doc_id = ingest_document(kb_id, str(file_path), file.filename)
+        doc_id = ingest_document(kb_id, str(file_path), safe_name)
 
         # 写入向量库（统一路径：回写 vector_id、metadata 补 header_path）
         vector_store = VectorStore()

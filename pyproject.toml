@@ -26,21 +26,20 @@ dependencies = [
     "uvicorn>=0.54.0",
 ]
 
-[project.scripts]
-evokb = "evokb:main"
-
-[build-system]
-requires = ["uv_build>=0.13.5,<0.14.0"]
-build-backend = "uv_build"
-
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.4",
 ]
 
+[tool.uv]
+# 这是应用不是可安装的库：不打包、不安装成包（原来的 src/evokb 是 uv init 的 hello world 空壳）
+package = false
+
 [tool.ruff]
 line-length = 100
+
+[tool.ruff.lint]
 select = ["E", "F", "I"]
 
 [tool.pytest.ini_options]
