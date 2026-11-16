@@ -122,13 +122,30 @@ BM25 索引**不落盘**，每次从 SQLite 建，用 `(chunk 数, 最大 create
 
 详见 `docs/adr/0004-混合检索.md`。
 
-## 六、遗留
+## 七、M1 收口：ADR 0002 核对（Day 10 第 1 项）
+
+计划要求「核对 ADR 0002 是否仍与实现一致」。把文档里的论断逐条用数据验一遍（`scripts/check_adr0002.py`，可重跑）：
+
+| ADR 0002 的论断 | 实测 |
+|---|---|
+| 按标题结构切分 | `splitter.py` 用 `MarkdownHeaderTextSplitter`，`HEADERS_TO_SPLIT_ON` = H1/H2/H3 ✅ |
+| 合并文档头部的连续 H1 | `_normalize_header_block()` 已实现并在切分前调用 ✅ |
+| `doc_key` + `version` 就位 | 9/9 份文档回填，无空值，均 v1 ✅ |
+| `content_hash` 先规范化空白再 SHA-256 | 空格数不同/制表符 vs 空格 → 哈希相同；数值改变 → 哈希不同 ✅ |
+| `sequence` 是整篇文档内顺序号（非小节序号） | 9/9 份文档从 0 连续递增 ✅ |
+| 同一文档内 `header_path` 可作分组键 | **0 份重复**（当前无歧义） ✅ |
+
+**需要记住的一点**：`header_path` 无重复是**语料现状**，不是机制保证。一旦出现两个同名小节（如两份「附则」），按 `header_path` 分组就会歧义 → **Day 29 对齐时必须用 `(header_path, 组内序号)` 作键**。这条已写进 ADR 0002 的「已知偏差」节。
+
+**结论：ADR 0002 与实现一致，无需改代码**（`models.py` 的 `sequence` 注释已写明「不是小节内序号」，无需补）。
+
+## 八、遗留
 
 - [ ] **缺陷 B 未解决**（当前语料复现不了）；若 Day 29 重现，用 `scripts/judge_defect_b.py` 重做判决
 - [ ] 判分器对「答案里出现语料外/语料内事实」的判定不可靠（`L-N-05`），Day 24 处理
 - [ ] 混合检索冷启动会多一次全量建索引（135 chunk，可忽略）
 - [ ] 32 对同知识点换问法仍未人工逐对检查
-- [ ] M1 收口待办：打 tag `m1-static-rag`、核对 ADR 0002、补 ingest version 递增与 loader 分支测试
+- [ ] M1 收口待办：打 tag `m1-static-rag`、补 ingest version 递增与 loader 分支测试
 
 ## 明天第一件事
 
