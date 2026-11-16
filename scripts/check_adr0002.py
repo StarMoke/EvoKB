@@ -23,7 +23,13 @@ ensure_utf8_stdout()
 db = SessionLocal()
 try:
     rows = (
-        db.query(Document.doc_key, Document.name, Document.version, Chunk.header_path, Chunk.sequence)
+        db.query(
+            Document.doc_key,
+            Document.name,
+            Document.version,
+            Chunk.header_path,
+            Chunk.sequence,
+        )
         .join(Chunk, Chunk.document_id == Document.id)
         .order_by(Document.name, Chunk.sequence)
         .all()
