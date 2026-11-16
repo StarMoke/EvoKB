@@ -1,3 +1,14 @@
+import sys
+from pathlib import Path
+
+_PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(_PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PROJECT_ROOT))
+
+from app.utils.console import ensure_utf8_stdout  # noqa: E402
+
+ensure_utf8_stdout()
+
 """
 Day 6: 构造测试问题集
 从入库文档生成"可答问题"，从留出文档生成"缺口问题"

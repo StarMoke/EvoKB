@@ -15,9 +15,13 @@ from pathlib import Path
 # 加入项目根目录
 sys.path.insert(0, str(Path(__file__).parents[1]))
 
-from app.db.models import KnowledgeBase
-from app.db.session import SessionLocal
-from app.index.vector_store import VectorStore
+from app.utils.console import ensure_utf8_stdout  # noqa: E402
+
+ensure_utf8_stdout()
+
+from app.db.models import KnowledgeBase  # noqa: E402
+from app.db.session import SessionLocal  # noqa: E402
+from app.index.vector_store import VectorStore  # noqa: E402
 
 
 def rebuild_all_indices():

@@ -14,6 +14,10 @@ _PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
+from app.utils.console import ensure_utf8_stdout  # noqa: E402
+
+ensure_utf8_stdout()
+
 from app.db.models import Chunk  # noqa: E402
 from app.db.session import SessionLocal  # noqa: E402
 from app.index.vector_store import VectorStore  # noqa: E402

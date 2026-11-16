@@ -43,9 +43,9 @@ if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
 from app.config import settings  # noqa: E402
+from app.utils.console import ensure_utf8_stdout  # noqa: E402
 
-if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8")
+ensure_utf8_stdout()
 
 READY_TIMEOUT = 300  # 秒；含冷加载嵌入模型
 MAX_REQUEST_SECONDS = 8  # 只用来抓「首个请求要等几十秒冷加载」；重复加载靠数日志抓

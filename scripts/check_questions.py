@@ -32,10 +32,14 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DATA = _PROJECT_ROOT / "data" / "questions"
+if str(_PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PROJECT_ROOT))
 
-if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8")
+from app.utils.console import ensure_utf8_stdout  # noqa: E402
+
+ensure_utf8_stdout()
+
+DATA = _PROJECT_ROOT / "data" / "questions"
 
 CATEGORIES = ("answerable", "gap", "outdated", "no_answer")
 EXPECTED_PER_SPLIT = {"answerable": 15, "gap": 15, "outdated": 5, "no_answer": 5}

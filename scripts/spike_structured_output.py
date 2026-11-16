@@ -34,9 +34,9 @@ from app.config import settings  # noqa: E402
 settings.llm_cache_enabled = False  # 必须在创建 LLM 之前
 
 from app.llm.client import get_llm  # noqa: E402
+from app.utils.console import ensure_utf8_stdout  # noqa: E402
 
-if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8")
+ensure_utf8_stdout()
 
 PASS_RATE = 0.95
 WORKERS = 5

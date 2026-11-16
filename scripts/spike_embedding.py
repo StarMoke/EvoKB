@@ -23,9 +23,9 @@ if str(_PROJECT_ROOT) not in sys.path:
 
 from app.config import settings  # noqa: E402
 from app.llm.client import get_embeddings  # noqa: E402
+from app.utils.console import ensure_utf8_stdout  # noqa: E402
 
-if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8")
+ensure_utf8_stdout()
 
 # (问题 A, 问题 B, 类型)
 PAIRS = [

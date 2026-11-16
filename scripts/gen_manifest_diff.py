@@ -13,6 +13,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from app.utils.console import ensure_utf8_stdout  # noqa: E402
+
+ensure_utf8_stdout()
+
 CORPUS = Path("data/corpus")
 CODE_RE = re.compile(r"^((?:HR|FIN|IT)-\d{4}-\d{3})")
 IGNORE_PREFIX = ("文件编号", "生效日期", "星河科技", "# ")

@@ -15,8 +15,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 # Windows 默认控制台是 GBK，打印中文/特殊字符会 UnicodeEncodeError（Day 5 踩过一次）
-if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8")
+from app.utils.console import ensure_utf8_stdout  # noqa: E402
+
+ensure_utf8_stdout()
 
 CORPUS = Path("data/corpus")
 MANIFEST = CORPUS / "MANIFEST.md"

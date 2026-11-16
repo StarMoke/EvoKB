@@ -30,9 +30,9 @@ if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
 from app.rag.qa import RAGEngine  # noqa: E402
+from app.utils.console import ensure_utf8_stdout  # noqa: E402
 
-if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8")
+ensure_utf8_stdout()
 
 
 def case(question, status, doc="", include=(), not_include=(), note=""):

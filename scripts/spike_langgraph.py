@@ -12,14 +12,14 @@
 """
 
 import operator
-import sys
 from importlib.metadata import version
 from typing import Annotated, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8")
+from app.utils.console import ensure_utf8_stdout  # noqa: E402
+
+ensure_utf8_stdout()
 
 
 class GapState(TypedDict, total=False):

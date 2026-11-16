@@ -49,9 +49,9 @@ if str(_PROJECT_ROOT) not in sys.path:
 
 from app.config import PROJECT_ROOT, settings  # noqa: E402
 from app.rag.qa import STATUS_FULL, STATUS_NONE, STATUS_PARTIAL, get_engine  # noqa: E402
+from app.utils.console import ensure_utf8_stdout  # noqa: E402
 
-if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8")
+ensure_utf8_stdout()
 
 DATA = PROJECT_ROOT / "data" / "questions"
 RESULTS = PROJECT_ROOT / "experiments" / "results"

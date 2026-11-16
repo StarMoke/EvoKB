@@ -37,9 +37,9 @@ from ragas.llms import llm_factory  # noqa: E402
 from ragas.metrics.collections import AnswerRelevancy, Faithfulness  # noqa: E402
 
 from app.config import settings  # noqa: E402
+from app.utils.console import ensure_utf8_stdout  # noqa: E402
 
-if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8")
+ensure_utf8_stdout()
 
 QUESTION = "一线城市员工住宿标准是多少？"
 CONTEXTS = [
