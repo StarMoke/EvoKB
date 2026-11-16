@@ -341,8 +341,9 @@ def main() -> int:
             )
         final_result = RESULTS / "A_baseline.json"
         if final_result.exists() and not args.out:
+            rel = final_result.relative_to(PROJECT_ROOT).as_posix()
             raise SystemExit(
-                f"✗ {final_result.relative_to(PROJECT_ROOT).as_posix()} 已存在，测试集结果不允许覆盖。\n"
+                f"✗ {rel} 已存在，测试集结果不允许覆盖。\n"
                 "  如果真的需要重跑，请显式指定新的 --out 路径。"
             )
 
