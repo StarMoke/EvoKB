@@ -317,9 +317,34 @@ def main() -> int:
     ap.add_argument("--limit", type=int, help="只跑前 N 题（调脚本用，结果文件名会加前缀）")
     ap.add_argument("--answerable-floor", type=float, default=0.70,
                     help="可答类准确率门槛，低于它返回非 0 退出码")
+    ap.add_argument("--confirm-final", action="store_true",
+                    help="确认这是最终评估：允许跑测试集（测试集定稿后只在最终评测打开）")
     args = ap.parse_args()
 
     assert_isolated_db()
+
+    # 测试集硬栅栏（day9 devlog「测试集定稿，不再打开」的机制化）
+    # 背景：测试集一旦被拿来调参/看效果，它就不再是无偏评估集，Day 31 的五组对比全部作废。
+    # 三道口子：①跑测试集必须显式 --confirm-final；②results/ 下已有测试集结果就不许覆盖；
+    #          ③--limit 只能用于学习集（抽几道题调脚本不能碰测试集）。
+    if args.split == "test":
+        if args.limit:
+            raise SystemExit(
+                "✗ 带 --limit 就是调脚本用的，不能跑测试集。"
+                "先用 --split learn 调好，测试集只在最终评测一次性跑完。"
+            )
+        if not args.confirm_final:
+            raise SystemExit(
+                "✗ 测试集已定稿，只在最终评测时打开。\n"
+                "  调参/看效果请用：--split learn\n"
+                "  确实是最终评测，加：--confirm-final"
+            )
+        final_result = RESULTS / "A_baseline.json"
+        if final_result.exists() and not args.out:
+            raise SystemExit(
+                f"✗ {final_result.relative_to(PROJECT_ROOT).as_posix()} 已存在，测试集结果不允许覆盖。\n"
+                "  如果真的需要重跑，请显式指定新的 --out 路径。"
+            )
 
     items = load_split(args.split)
     if args.limit:
