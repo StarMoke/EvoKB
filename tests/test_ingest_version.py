@@ -45,15 +45,17 @@ def _get_doc(factory, doc_id):
 
 def test_same_doc_key_increments_version(ingest_env):
     tmp_path, factory = ingest_env
+    name_v1 = "HR-2024-001-差旅管理制度v1.md"
+    name_v2 = "HR-2024-001-差旅管理制度v2.md"
     first = loader_module.ingest_document(
         "kb1",
-        _write(tmp_path, "HR-2024-001-差旅管理制度v1.md", "# 差旅管理制度\n\n## 第一章 总则\n内容 A\n"),
-        "HR-2024-001-差旅管理制度v1.md",
+        _write(tmp_path, name_v1, "# 差旅管理制度\n\n## 第一章 总则\n内容 A\n"),
+        name_v1,
     )
     second = loader_module.ingest_document(
         "kb1",
-        _write(tmp_path, "HR-2024-001-差旅管理制度v2.md", "# 差旅管理制度\n\n## 第一章 总则\n内容 B\n"),
-        "HR-2024-001-差旅管理制度v2.md",
+        _write(tmp_path, name_v2, "# 差旅管理制度\n\n## 第一章 总则\n内容 B\n"),
+        name_v2,
     )
 
     d1, d2 = _get_doc(factory, first), _get_doc(factory, second)
@@ -89,10 +91,14 @@ def test_old_version_chunks_stay_active(ingest_env):
 def test_different_doc_key_does_not_share_version(ingest_env):
     tmp_path, factory = ingest_env
     id_a = loader_module.ingest_document(
-        "kb1", _write(tmp_path, "HR-2024-002-补充v1.md", "# 补充\n\n## 第一章\n内容\n"), "HR-2024-002-补充v1.md"
+        "kb1",
+        _write(tmp_path, "HR-2024-002-补充v1.md", "# 补充\n\n## 第一章\n内容\n"),
+        "HR-2024-002-补充v1.md",
     )
     id_b = loader_module.ingest_document(
-        "kb1", _write(tmp_path, "FIN-2024-001-报销v1.md", "# 报销\n\n## 第一章\n内容\n"), "FIN-2024-001-报销v1.md"
+        "kb1",
+        _write(tmp_path, "FIN-2024-001-报销v1.md", "# 报销\n\n## 第一章\n内容\n"),
+        "FIN-2024-001-报销v1.md",
     )
 
     assert _get_doc(factory, id_a).version == 1
