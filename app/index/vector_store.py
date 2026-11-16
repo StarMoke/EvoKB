@@ -144,25 +144,22 @@ class VectorStore:
         top_k: int = 5,
         include_experiences: bool = False,
         hybrid: Optional[bool] = None,
-        expand_neighbors: Optional[bool] = None,
     ) -> List[Dict]:
         """检索文档集合（可选叠加经验集合）
 
         返回: [{"id", "content", "distance", "similarity", "metadata", "source",
-                "header_path", "neighbors"}, ...]
+                "header_path"}, ...]
         cosine 距离下 similarity = 1 - distance，范围 [-1, 1]，越接近 1 越相似。
 
-        两处增强（Day 9 缺陷 A / B）：
-        - hybrid：向量召回 + BM25 词面召回，用 RRF 融合。修「数字/表格类问题
-          词面能匹配但语义不匹配」导致的漏召回。
-        - expand_neighbors：给前几个命中补上同文档的相邻小节。修「关联条款被
-          结构切分切开」——上限写在 §5.2、主条款在 §5.1 时，只取回一个就会
-          答出「资料中没有关于上限的规定」。
+        hybrid（Day 10 缺陷 A 的修复）：向量召回 + BM25 词面召回，RRF 融合。
+        「差旅费要报销 8000 元，审批走哪一级」中的 §6.3 审批权限在纯向量下排第 9，
+        融合后进 top-5。
+
+        为什么没有「邻段扩展」：实现过一版（按 sequence±1 补相邻小节），
+        7 个问法上实测救援 0 例（scripts/judge_defect_b.py），学习集 40 题
+        0 题判定变化——无收益且扩大上文与误答面，已删除（见 ADR 0004）。
         """
         hybrid = settings.retrieval_hybrid if hybrid is None else hybrid
-        expand_neighbors = (
-            settings.retrieval_expand_neighbors if expand_neighbors is None else expand_neighbors
-        )
 
         query_embedding = self.embeddings.embed_query(query)
         candidate_k = max(top_k * 3, 10)
@@ -186,9 +183,6 @@ class VectorStore:
                     max(1, top_k // 2),
                     source="experience",
                 )
-
-        if expand_neighbors:
-            self._attach_neighbors(results, limit=settings.retrieval_expand_top)
 
         return results
 
@@ -291,52 +285,6 @@ class VectorStore:
             with _BM25_LOCK:
                 _BM25_CACHE[kb_id] = (signature, index)
             return index
-        finally:
-            db.close()
-
-    def _attach_neighbors(self, results: List[Dict], limit: int = 3) -> None:
-        """给前 limit 条结果补上同文档的相邻小节（前后各最多一个）。
-
-        就地修改 results，邻居放在 hit["neighbors"]，引用编号不变——它属于
-        同一条检索命中的上下文，不是新的引用来源。
-        """
-        if not results:
-            return
-
-        targets = [r for r in results[:limit] if r["source"] == "document"]
-        if not targets:
-            return
-
-        db = SessionLocal()
-        try:
-            for hit in targets:
-                meta = hit.get("metadata") or {}
-                doc_id = meta.get("document_id")
-                seq = meta.get("sequence")
-                if doc_id is None or seq is None:
-                    hit["neighbors"] = []
-                    continue
-
-                rows = (
-                    db.query(Chunk)
-                    .filter(
-                        Chunk.document_id == doc_id,
-                        Chunk.sequence.in_([int(seq) - 1, int(seq) + 1]),
-                        Chunk.status == ChunkStatus.ACTIVE.value,
-                    )
-                    .order_by(Chunk.sequence)
-                    .all()
-                )
-                hit["neighbors"] = [
-                    {
-                        "chunk_id": c.id,
-                        "header_path": c.header_path or "",
-                        "content": c.content,
-                        "sequence": c.sequence,
-                    }
-                    for c in rows
-                    if c.id != hit["id"]
-                ]
         finally:
             db.close()
 

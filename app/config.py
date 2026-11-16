@@ -39,17 +39,13 @@ class Settings(BaseSettings):
     # 那类问题靠回答状态 + 将来的过时机制，不靠 confidence。
     low_confidence_threshold: int = 65
 
-    # 检索增强（Day 9 缺陷 A / B），两个开关可单独关，Day 31 做消融用
+    # 检索增强（Day 10 缺陷 A）
     # hybrid: 向量召回 + BM25 词面召回，RRF 融合。
-    #   Day 10 实测（学习集 40 题）：可答 93%→100%（修复缺陷 A），
-    #   缺口 15/15、无答案 5/5 拒答率不变。默认开。
-    # expand_neighbors: 给前 retrieval_expand_top 条命中补相邻小节。
-    #   Day 10 实测：学习集上 **0 题判定变化**（中性），且缺陷 B 在当前索引已无法复现，
-    #   所以默认关——避免白花上下文 token，也避免「把邻段另一条规则当答案」的风险。
-    #   等 Day 29 真出现过时/关联条款场景时再开并量化。
+    #   Day 10 实测（学习集 40 题）：可答 93%→100%，缺口 15/15、无答案 5/5 拒答率不变。
+    #   关掉它即回到纯向量检索（Day 9 基线的行为），Day 31 消融用。
+    # 另：曾实现过「邻段扩展」（按 sequence±1 补相邻小节），实测 7 个问法救援 0 例、
+    #   学习集 0 题变化，已删除（见 ADR 0004 与 scripts/judge_defect_b.py）。
     retrieval_hybrid: bool = True
-    retrieval_expand_neighbors: bool = False
-    retrieval_expand_top: int = 3
 
     # 存储位置：默认都在项目根目录下。
     # 做独立实验 / 测试时用环境变量覆盖（DATABASE_URL / CHROMA_PATH / UPLOAD_DIR），

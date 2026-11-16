@@ -25,14 +25,14 @@
 - `BM25`：标准 Okapi，内存实现，135 个 chunk 毫秒级
 - `rrf_fuse()`：Reciprocal Rank Fusion，只用「第几名」不用原始分数，所以余弦相似度（0–1）和 BM25 分数（0–60）可以直接混，不需要归一化
 
-### 2. `VectorStore.search()` 增加两个开关
+### 2. `VectorStore.search()` 增加 hybrid（唯一开关）
 
 ```python
-search(kb_id, query, top_k=5, hybrid=None, expand_neighbors=None)
+search(kb_id, query, top_k=5, hybrid=None)
 ```
 
 - `hybrid`：向量召回 + BM25 召回，各取 `top_k*3` 候选，RRF 融合后取 top_k
-- `expand_neighbors`：给前 `retrieval_expand_top` 条命中补**同文档相邻小节**（`sequence ±1`），标注为「相邻小节」，跟主命中共用引用编号
+- 关掉即回到纯向量检索（Day 9 基线的行为），Day 31 消融用
 
 **为什么不选另两条路**：
 
@@ -40,8 +40,6 @@ search(kb_id, query, top_k=5, hybrid=None, expand_neighbors=None)
 |---|---|
 | 表格感知切分 | 动 chunk 产出 → `content_hash` 和「doc_key + header_path + 序号」稳定标识全变，Day 29 过时判断的地基要重做，Day 5 验收失效，全量重入库 |
 | 查询改写 | 多一次 LLM 调用、脆弱、改写本身可能引入错误。留作最后手段 |
-
-**为什么邻段扩展放在融合之后**：RRF 会改变排名，融合前取 top-3 和融合后取 top-3 不是同一批 chunk，先扩展等于给没入选的邻段白占名额。
 
 ### 3. 派生存储的一致性
 
@@ -53,8 +51,10 @@ BM25 索引**不落盘**，每次从 SQLite 建，用 `(chunk 数, 最大 create
 
 ### 5. 新增测试
 
-- `tests/test_retrieval_boost.py`：10 个用例（分词 / BM25 / RRF / 邻段扩展 / 边界）
-- `scripts/check_retrieval_boost.py`：真实库上跑 4 个开关组合 + 端到端问答
+- `tests/test_retrieval_boost.py`：9 个用例（分词 / BM25 / 表格类命中 / RRF / 量纲无关）
+- `scripts/check_retrieval_boost.py`：真实库上跑「纯向量 vs hybrid」+
+  端到端问答
+- `scripts/judge_defect_b.py`：邻段扩展的判决实验（负结果证据）
 
 ## 三、消融实验（学习集 40 题，A 组基线为参照）
 
@@ -83,21 +83,21 @@ BM25 索引**不落盘**，每次从 SQLite 建，用 `(chunk 数, 最大 create
 
 ### 1. 缺陷 A 修好了，有数据
 
-`L-A-10` 由「我不知道」变成正确回答，且 `check_retrieval_boost.py` 显示：基线下 §6.3 不进 top-5（FAIL），开 hybrid 后排第 5 进榜（PASS），端到端答对「部门总监 [5]」。
+`L-A-10` 由「我不知道」变成正确回答，且 `scripts/check_retrieval_boost.py` 显示：纯向量下 §6.3 不进 top-5（FAIL），开 hybrid 后进榜（PASS），端到端答对「部门总监 [5]」。
 
-### 2. 缺陷 B 在当前索引上**无法复现**，所以邻段扩展的收益验证不了
+### 2. 缺陷 B：邻段扩展方案**已评估并删除**（决策反转）
 
-对「经济补偿金怎么算？有没有上限？」做四配置检索：**基线就已经 PASS**（§5.2 补偿金上限排第 1）。也就是说 Day 9 记录的「§5.2 没进 top-5」在当前索引上已不复现。
+初版实现是「检索时补相邻小节」（不动切分），默认关闭。随后用 `scripts/judge_defect_b.py` 做了判决实验：
 
-因此 `expand_neighbors` 的实际效果是：**学习集上 0 题判定变化（完全中性）**。
+| 检验 | 结果 |
+|---|---|
+| 7 个「主条款与上限分居两节」问法 | **救援 0 例**（4 例本来就命中，3 例双方都缺且考的是 v2 新值） |
+| 学习集 40 题消融 | **0 题判定变化**（完全中性） |
+| 缺陷 B 能否复现 | **复现不了**——§5.2 现在直接排第 1 |
 
-→ **决策：机制保留，默认关闭。** 理由：
+→ 按预先定的标准「捞不回来就删」，**代码已删除**（含 `expand_neighbors` 参数、配置项、渲染逻辑、相关测试），并记入 ADR 0004。
 
-- 无实测收益（中性 ≠ 有小幅收益）
-- 白花上下文 token
-- 评审指出的风险真实存在：补了邻段后，可能把邻段的**另一条规则**当答案，变成「自信的错误」，比拒答更难发现
-
-等 Day 29 真出现过时/关联条款场景，或测试集重跑时再单独评估，并有开关可量化。
+**所以缺陷 B 目前的真实状态是：未解决，但已不可复现。** 不是「修好了」。
 
 ### 3. 无答案类掉的那 1 题是**判分器错**，不是系统退化
 
@@ -114,17 +114,21 @@ BM25 索引**不落盘**，每次从 SQLite 建，用 `(chunk 数, 最大 create
 ## 五、决策
 
 - ★ **先诊断再动手**：三路排名一跑就知道是排序问题（第 9 名），省掉「怀疑是切分问题 → 重做切分」的错路
-- ★ `hybrid=True`、`expand_neighbors=False` 作为默认；两个开关都可单独关，Day 31 消融能说清「提升来自哪一路」
+- ★ `retrieval_hybrid=True` 作默认；**唯一保留的开关**（Day 31 消融用）；邻段扩展已删除
 - ★ BM25 索引字段 = 文档名 + header_path + 正文：裸表格 chunk 在词面侧同样贫瘠，不补文档名等于白搭
 - ★ 不在切分阶段修缺陷 B：会动 `content_hash` 与稳定标识，代价是整个 Day 29 机制
+- ★ **中性效果也是结论**：0 题变化 → 删代码，不留死代码、不留「反正开着也没坏处」的开关
 - 判分器误判暂不动，避免 `judge_version` 变更导致基线不可比
+
+详见 `docs/adr/0004-混合检索.md`。
 
 ## 六、遗留
 
-- [ ] `expand_neighbors` 的收益待验证（需等 Day 29 场景或测试集重跑）
+- [ ] **缺陷 B 未解决**（当前语料复现不了）；若 Day 29 重现，用 `scripts/judge_defect_b.py` 重做判决
 - [ ] 判分器对「答案里出现语料外/语料内事实」的判定不可靠（`L-N-05`），Day 24 处理
-- [ ] 混合检索冷启动会多一次全量建索引（135 chunk，可忽略），但 Day 31 五种配置切换时要留意缓存签名失效
+- [ ] 混合检索冷启动会多一次全量建索引（135 chunk，可忽略）
 - [ ] 32 对同知识点换问法仍未人工逐对检查
+- [ ] M1 收口待办：打 tag `m1-static-rag`、核对 ADR 0002、补 ingest version 递增与 loader 分支测试
 
 ## 明天第一件事
 

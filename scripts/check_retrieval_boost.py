@@ -5,7 +5,10 @@
 - 缺陷 A：「差旅费要报销 8000 元，审批走哪一级」必须召回审批分档表（HR-2024-001 §6.3）
 - 缺陷 B：「经济补偿金怎么算？有没有上限」的上下文里必须出现「12 个月」上限条款
 
-同时对比 hybrid / neighbors 四个开关组合，便于 Day 31 做消融。
+同时对比 hybrid 开 / 关，便于 Day 31 做消融。
+
+注：本脚本原本用于判决「邻段扩展」是否有用（结论：7 个问法救援 0 例，
+该机制已删除）。保留作为负结果证据（ADR 0004），它现在只剩 hybrid 对比部分。
 
 用法：
     uv run python scripts/check_retrieval_boost.py [kb_id]
@@ -59,11 +62,9 @@ def render(hit: dict, limit: int = 220) -> str:
     return f"{hit.get('header_path', '')} | {body}"
 
 
-def run_case(store: VectorStore, kb_id: str, case: dict, hybrid: bool, neighbors: bool) -> bool:
-    hits = store.search(
-        kb_id, case["question"], top_k=5, hybrid=hybrid, expand_neighbors=neighbors
-    )
-    label = f"hybrid={int(hybrid)} neighbors={int(neighbors)}"
+def run_case(store: VectorStore, kb_id: str, case: dict, hybrid: bool) -> bool:
+    hits = store.search(kb_id, case["question"], top_k=5, hybrid=hybrid)
+    label = f"hybrid={int(hybrid)}"
     print(f"\n--- {label}")
 
     ok = False
@@ -76,9 +77,6 @@ def run_case(store: VectorStore, kb_id: str, case: dict, hybrid: bool, neighbors
         )
     if case["expect_text"]:
         blob = "".join(h["content"] for h in hits)
-        blob += "".join(
-            n["content"] for h in hits for n in (h.get("neighbors") or [])
-        )
         ok = case["expect_text"] in blob
 
     print(f"  → {'PASS' if ok else 'FAIL'}")
@@ -90,19 +88,19 @@ def main(kb_id: str) -> int:
     print(f"知识库：{kb_id}")
 
     print("\n" + "=" * 70)
-    print("检索层验证（四个开关组合）")
+    print("检索层验证（纯向量 vs hybrid）")
     print("=" * 70)
 
     baseline_fail = 0
     for case in CASES:
         print(f"\n### {case['name']}：{case['question']}")
         results = {}
-        for hybrid, neighbors in ((False, False), (True, False), (False, True), (True, True)):
-            results[(hybrid, neighbors)] = run_case(store, kb_id, case, hybrid, neighbors)
-        if not results[(False, False)]:
+        for hybrid in (False, True):
+            results[hybrid] = run_case(store, kb_id, case, hybrid)
+        if not results[False]:
             baseline_fail += 1
-        print(f"\n  基线(hybrid=0,neighbors=0)={'PASS' if results[(False, False)] else 'FAIL'}"
-              f" → 全开={'PASS' if results[(True, True)] else 'FAIL'}")
+        print(f"\n  纯向量={'PASS' if results[False] else 'FAIL'}"
+              f" → hybrid={'PASS' if results[True] else 'FAIL'}")
 
     print("\n" + "=" * 70)
     print("端到端验证（真实调用 LLM，走完整 ask()）")

@@ -172,7 +172,6 @@ def summarize_retrieved(results: List[Dict]) -> List[Dict]:
             "source": r.get("source", "document"),
             "document_id": (r.get("metadata") or {}).get("document_id", ""),
             "header_path": r.get("header_path", ""),
-            "neighbors": [n.get("header_path", "") for n in (r.get("neighbors") or [])],
         }
         for i, r in enumerate(results, 1)
     ]
@@ -230,21 +229,9 @@ class RAGEngine:
         }
 
     def _render_hit(self, idx: int, hit: Dict, doc_names: Dict[str, str]) -> str:
-        """渲染一条检索命中：编号 + 文档名 + 章节路径 + 正文，再附上相邻小节。
-
-        相邻小节跟主命中共用同一个引用编号（它们属于同一条命中），
-        但标明章节路径，让模型知道「上限」这类条款可能在相邻小节里。
-        """
+        """渲染一条检索命中：编号 + 文档名 + 章节路径 + 正文"""
         doc_name = doc_names.get(hit["metadata"].get("document_id", ""), "未知文档")
-        block = f"[{idx}] 《{doc_name}》{hit.get('header_path', '')}\n{hit['content']}"
-
-        neighbors = hit.get("neighbors") or []
-        if neighbors:
-            extra = "\n".join(
-                f"[相邻小节] {n.get('header_path', '')}\n{n['content']}" for n in neighbors
-            )
-            block = f"{block}\n\n{extra}"
-        return block
+        return f"[{idx}] 《{doc_name}》{hit.get('header_path', '')}\n{hit['content']}"
 
     def _load_doc_names(self, results: List[Dict]) -> Dict[str, str]:
         doc_ids = {
