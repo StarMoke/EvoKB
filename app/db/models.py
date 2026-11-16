@@ -95,16 +95,23 @@ class QARecord(Base):
 
 
 class KnowledgeGap(Base):
-    """知识缺口表"""
+    """知识缺口表
+
+    存法（Day 11 定）：**每次答不好记一行**，同簇共享 cluster_id。
+    - count 列恒为 1（占位）；真实计数用 `GROUP BY cluster_id` 聚合，勿依赖本列。
+    - 选「每行记一次」而非「每簇一行」：Day 14 用户纠正要拿到「那一次」的
+      qa_record_id 去取 related_chunks，每簇一行会丢掉后续出现的检索证据。
+    """
     __tablename__ = "knowledge_gaps"
 
     id = Column(String, primary_key=True)
     kb_id = Column(String, ForeignKey("knowledge_bases.id"), nullable=False)
     qa_record_id = Column(String, ForeignKey("qa_records.id"))
     question = Column(Text, nullable=False)
-    reason = Column(String(50))  # no_context / low_confidence / wrong_answer
-    cluster_id = Column(String)
-    count = Column(Integer, default=1)
+    # none / partial / wrong_answer（见 GapReason；Day 11 起 low_confidence 不再作为缺口原因）
+    reason = Column(String(50))
+    cluster_id = Column(String)  # 同类问题共用的簇 id（Day 11 精确匹配占位，Day 12 换聚类）
+    count = Column(Integer, default=1)  # 恒为 1（占位）；真实计数 = GROUP BY cluster_id
     status = Column(String(20), default="open")  # open / resolved
     resolved_by = Column(String(50))  # new_document / manual / experience_injected
     created_at = Column(String, default=lambda: datetime.now(timezone.utc).isoformat())

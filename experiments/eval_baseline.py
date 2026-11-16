@@ -367,7 +367,8 @@ def main() -> int:
     started = time.perf_counter()
     for i, item in enumerate(items, 1):
         t0 = time.perf_counter()
-        res = engine.ask(args.kb_id, item["question"], top_k=args.top_k)
+        # record_gap=False：评测是离线跑题，不是真实使用，不往缺口表写（Day 11 起 ask 默认会记缺口）
+        res = engine.ask(args.kb_id, item["question"], top_k=args.top_k, record_gap=False)
         asked_ms = int((time.perf_counter() - t0) * 1000)
 
         verdict = judge(llm, item, res["answer"])

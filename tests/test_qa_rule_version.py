@@ -20,6 +20,7 @@ from app.rag.qa import (
     SYSTEM_PROMPT,
     RAGEngine,
     compute_rule_version,
+    retrieval_mode,
 )
 from app.rag.records import current_rule_records
 
@@ -66,22 +67,31 @@ def test_rule_version_format():
 
 
 def test_rule_version_is_deterministic():
-    assert compute_rule_version(SYSTEM_PROMPT, REFUSAL_HINTS) == RULE_VERSION
+    assert compute_rule_version(SYSTEM_PROMPT, REFUSAL_HINTS, retrieval_mode()) == RULE_VERSION
 
 
 def test_rule_version_changes_with_prompt():
     """改了提示词，版本必须自动变——否则新旧口径的数据会被当成同一批"""
-    assert compute_rule_version(SYSTEM_PROMPT + " ", REFUSAL_HINTS) != RULE_VERSION
+    assert compute_rule_version(SYSTEM_PROMPT + " ", REFUSAL_HINTS,
+                                retrieval_mode()) != RULE_VERSION
 
 
 def test_rule_version_changes_with_hints():
-    assert compute_rule_version(SYSTEM_PROMPT, REFUSAL_HINTS + ("新词",)) != RULE_VERSION
+    assert compute_rule_version(SYSTEM_PROMPT, REFUSAL_HINTS + ("新词",),
+                                retrieval_mode()) != RULE_VERSION
 
 
 def test_rule_version_changes_with_label():
     # 不能写死某个标签：RULE_LABEL 以后还会 +1，写死的标签迟早恰好等于当前值
-    assert compute_rule_version(SYSTEM_PROMPT, REFUSAL_HINTS, label=RULE_LABEL + "-next") \
+    assert compute_rule_version(SYSTEM_PROMPT, REFUSAL_HINTS, retrieval_mode(),
+                                label=RULE_LABEL + "-next") \
         != RULE_VERSION
+
+
+def test_rule_version_changes_with_retrieval():
+    """检索配置会改变判定结果（L-N-05 从 none 变 partial），必须进版本哈希"""
+    assert compute_rule_version(SYSTEM_PROMPT, REFUSAL_HINTS, "hybrid") != \
+        compute_rule_version(SYSTEM_PROMPT, REFUSAL_HINTS, "vector")
 
 
 def test_new_records_carry_rule_version(session_factory):

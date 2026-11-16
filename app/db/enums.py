@@ -38,9 +38,16 @@ class DocumentStatus(str, Enum):
     FAILED = "failed"
 
 class GapReason(str, Enum):
-    """缺口原因"""
-    NO_CONTEXT = "no_context"
-    LOW_CONFIDENCE = "low_confidence"
+    """缺口原因（与回答状态一一对应，见 Day 11 / ADR 0003）
+
+    - none：answer_status == none（资料里没有）
+    - partial：answer_status == partial（只答了一部分）
+    - wrong_answer：用户点「答错了」（Day 14 接入）
+
+    注意：不再有 low_confidence——confidence 不参与缺口判定，只做告警（ADR 0003）。
+    """
+    NONE = "none"
+    PARTIAL = "partial"
     WRONG_ANSWER = "wrong_answer"
 
 class GapStatus(str, Enum):

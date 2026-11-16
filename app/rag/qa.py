@@ -1,5 +1,6 @@
 import hashlib
 import json
+import logging
 import re
 import threading
 import uuid
@@ -9,10 +10,14 @@ from typing import Dict, List, Optional
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 
+from app.config import settings
 from app.db.models import Document, QARecord
 from app.db.session import SessionLocal
+from app.graphs.gap_graph import run_gap_graph
 from app.index.vector_store import get_vector_store
 from app.llm.client import get_llm
+
+logger = logging.getLogger(__name__)
 
 NO_ANSWER = "我不知道"
 
@@ -61,15 +66,22 @@ SYSTEM_PROMPT = """你是企业知识库助手。请严格根据给定资料回�
 # 前缀是人工语义标签——改了 resolve_status 之类的判定逻辑要手动 +1（哈希看不到代码逻辑）；
 # 后缀由提示词和兜底词表自动算出——改了它们版本会自动变，不靠人记得。
 # 没有 rule_version 的记录一律视为历史 / 调试数据，统计时必须排除。
-RULE_LABEL = "status-v3"  # v3：引用解析兼容 【1】/[1,2]/[1-3]，会改变「有无引用」从而改变判定
+RULE_LABEL = "status-v4"  # v4：纳入检索配置（hybrid/vector），开不开 hybrid 会改变判定结果
 
 
-def compute_rule_version(prompt: str, hints: tuple, label: str = RULE_LABEL) -> str:
-    digest = hashlib.sha256((label + "\n" + prompt + "\n" + "|".join(hints)).encode("utf-8"))
+def retrieval_mode() -> str:
+    """检索配置的版本标识：hybrid 与纯向量会改变判定结果（如 L-N-05 从 none 变 partial）。"""
+    return "hybrid" if settings.retrieval_hybrid else "vector"
+
+
+def compute_rule_version(prompt: str, hints: tuple, retrieval: str, label: str = RULE_LABEL) -> str:
+    digest = hashlib.sha256(
+        (label + "\n" + prompt + "\n" + "|".join(hints) + "\n" + retrieval).encode("utf-8")
+    )
     return f"{label}:{digest.hexdigest()[:8]}"
 
 
-RULE_VERSION = compute_rule_version(SYSTEM_PROMPT, REFUSAL_HINTS)
+RULE_VERSION = compute_rule_version(SYSTEM_PROMPT, REFUSAL_HINTS, retrieval_mode())
 
 
 def extract_citation_indices(text: str) -> List[int]:
@@ -189,10 +201,10 @@ class RAGEngine:
         self.vector_store = vector_store if vector_store is not None else get_vector_store()
         self.llm = llm if llm is not None else get_llm()
 
-    def ask(self, kb_id: str, question: str, top_k: int = 5) -> Dict:
+    def ask(self, kb_id: str, question: str, top_k: int = 5, record_gap: bool = True) -> Dict:
         results = self.vector_store.search(kb_id, question, top_k=top_k)
         if not results:
-            return self._handle_no_context(kb_id, question)
+            return self._handle_no_context(kb_id, question, record_gap=record_gap)
 
         doc_names = self._load_doc_names(results)
         # 词面召回（BM25）的命中没有余弦相似度，统一按 0 处理，不参与 confidence
@@ -214,11 +226,14 @@ class RAGEngine:
         answer_status = resolve_status(claimed_status, answer, citations)
         is_gap = answer_status != STATUS_FULL
 
-        self._save_qa_record(
+        record_id = self._save_qa_record(
             kb_id, question, answer, citations, confidence, is_gap,
             retrieved=summarize_retrieved(results),
             answer_status=answer_status,
         )
+
+        if is_gap and record_gap:
+            self._record_gap(record_id, kb_id, question, answer_status)
 
         return {
             "answer": answer,
@@ -248,9 +263,13 @@ class RAGEngine:
         finally:
             db.close()
 
-    def _handle_no_context(self, kb_id: str, question: str) -> Dict:
+    def _handle_no_context(self, kb_id: str, question: str, record_gap: bool = True) -> Dict:
         answer = "我不知道，文档中未找到相关内容。"
-        self._save_qa_record(kb_id, question, answer, [], 0, True, answer_status=STATUS_NONE)
+        record_id = self._save_qa_record(
+            kb_id, question, answer, [], 0, True, answer_status=STATUS_NONE
+        )
+        if record_gap:
+            self._record_gap(record_id, kb_id, question, STATUS_NONE)
         return {
             "answer": answer,
             "citations": [],
@@ -285,8 +304,22 @@ class RAGEngine:
             )
             db.add(record)
             db.commit()
+            return record.id
         finally:
             db.close()
+
+    def _record_gap(self, record_id: str, kb_id: str, question: str, answer_status: str) -> None:
+        """答不好 → 图 1 写 knowledge_gaps。尽力而为：失败只记日志，绝不影响用户拿答案。"""
+        try:
+            run_gap_graph(
+                qa_record_id=record_id,
+                kb_id=kb_id,
+                question=question,
+                answer_status=answer_status,
+                session_factory=SessionLocal,
+            )
+        except Exception:
+            logger.exception("写入 knowledge_gaps 失败（不影响本次问答）qa_record_id=%s", record_id)
 
 
 # ---------- 进程内共享的引擎 ----------
