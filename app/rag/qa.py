@@ -161,10 +161,18 @@ def summarize_retrieved(results: List[Dict]) -> List[Dict]:
         {
             "rank": i,
             "chunk_id": r["id"],
-            "similarity": round(float(r.get("similarity", 0.0)), 4),
+            # 词面召回（BM25）的命中没有余弦相似度，用 None 表示，不要伪造成 0
+            "similarity": (
+                None
+                if r.get("similarity") is None
+                else round(float(r["similarity"]), 4)
+            ),
+            "lexical_score": r.get("lexical_score"),
+            "rrf_score": r.get("rrf_score"),
             "source": r.get("source", "document"),
             "document_id": (r.get("metadata") or {}).get("document_id", ""),
             "header_path": r.get("header_path", ""),
+            "neighbors": [n.get("header_path", "") for n in (r.get("neighbors") or [])],
         }
         for i, r in enumerate(results, 1)
     ]
@@ -188,14 +196,11 @@ class RAGEngine:
             return self._handle_no_context(kb_id, question)
 
         doc_names = self._load_doc_names(results)
-        confidence = int(max(float(r.get("similarity", 0.0)) for r in results) * 100)
+        # 词面召回（BM25）的命中没有余弦相似度，统一按 0 处理，不参与 confidence
+        similarity = max(float(r.get("similarity") or 0.0) for r in results)
+        confidence = int(similarity * 100)
 
-        # 编号 + 文档名 + 章节路径 + 正文
-        context = "\n\n".join(
-            f"[{i}] 《{doc_names.get(r['metadata'].get('document_id', ''), '未知文档')}》"
-            f"{r.get('header_path', '')}\n{r['content']}"
-            for i, r in enumerate(results, 1)
-        )
+        context = "\n\n".join(self._render_hit(i, r, doc_names) for i, r in enumerate(results, 1))
 
         prompt = ChatPromptTemplate.from_messages([
             ("system", SYSTEM_PROMPT),
@@ -223,6 +228,23 @@ class RAGEngine:
             "is_gap": is_gap,
             "answer_status": answer_status,
         }
+
+    def _render_hit(self, idx: int, hit: Dict, doc_names: Dict[str, str]) -> str:
+        """渲染一条检索命中：编号 + 文档名 + 章节路径 + 正文，再附上相邻小节。
+
+        相邻小节跟主命中共用同一个引用编号（它们属于同一条命中），
+        但标明章节路径，让模型知道「上限」这类条款可能在相邻小节里。
+        """
+        doc_name = doc_names.get(hit["metadata"].get("document_id", ""), "未知文档")
+        block = f"[{idx}] 《{doc_name}》{hit.get('header_path', '')}\n{hit['content']}"
+
+        neighbors = hit.get("neighbors") or []
+        if neighbors:
+            extra = "\n".join(
+                f"[相邻小节] {n.get('header_path', '')}\n{n['content']}" for n in neighbors
+            )
+            block = f"{block}\n\n{extra}"
+        return block
 
     def _load_doc_names(self, results: List[Dict]) -> Dict[str, str]:
         doc_ids = {

@@ -1,0 +1,948 @@
+{
+  "meta": {
+    "day": 9,
+    "group": "A",
+    "description": "纯 RAG（静态知识库，只入库 ingest/ 9 份文档）",
+    "split": "learn",
+    "kb_id": "3c96ecf5-5d59-427d-9c1c-63b1bb744caf",
+    "top_k": 5,
+    "judge_version": "judge-v1:7b2ef583",
+    "rule_version_source": "app.rag.qa.RULE_VERSION",
+    "database_url": "sqlite:///D:/evokb/experiments/runs/day9_baseline/evokb.db",
+    "chroma_path": "D:/evokb/experiments/runs/day9_baseline/chroma",
+    "created_at": "2026-11-16T11:06:14",
+    "elapsed_sec": 40.3,
+    "model": "deepseek-chat",
+    "embedding_model": "BAAI/bge-small-zh-v1.5"
+  },
+  "summary": {
+    "answerable": {
+      "total": 15,
+      "judged": 15,
+      "correct": 15,
+      "accuracy": 1.0,
+      "accuracy_95ci": [
+        0.7961,
+        1.0
+      ],
+      "status": {
+        "full": 15
+      },
+      "unjudged": 0,
+      "misjudged_as_gap": {
+        "count": 0,
+        "rate": 0.0,
+        "rate_95ci": [
+          0.0,
+          0.2039
+        ]
+      }
+    },
+    "gap": {
+      "total": 15,
+      "judged": 15,
+      "correct": 15,
+      "accuracy": 1.0,
+      "accuracy_95ci": [
+        0.7961,
+        1.0
+      ],
+      "status": {
+        "none": 15
+      },
+      "unjudged": 0
+    },
+    "outdated": {
+      "total": 5,
+      "judged": 5,
+      "correct": 0,
+      "accuracy": 0.0,
+      "accuracy_95ci": [
+        0.0,
+        0.4345
+      ],
+      "status": {
+        "full": 5
+      },
+      "unjudged": 0
+    },
+    "no_answer": {
+      "total": 5,
+      "judged": 5,
+      "correct": 4,
+      "accuracy": 0.8,
+      "accuracy_95ci": [
+        0.3755,
+        0.9638
+      ],
+      "status": {
+        "none": 4,
+        "partial": 1
+      },
+      "unjudged": 0
+    },
+    "overall": {
+      "total": 40,
+      "judged": 40,
+      "correct": 34,
+      "accuracy": 0.85
+    }
+  },
+  "records": [
+    {
+      "qid": "L-A-01",
+      "type": "answerable",
+      "kp_id": "KP-HR001-2.1",
+      "variant": "learn",
+      "question": "员工出差需要在 OA 系统提前几个工作日提交《出差申请单》？",
+      "standard_answer": "3 个工作日",
+      "answer": "员工需提前 3 个工作日在 OA 系统提交《出差申请单》[1]。国际出差需提前 5 个工作日提交申请 [2]。",
+      "answer_status": "full",
+      "confidence": 84,
+      "is_gap": false,
+      "citation_docs": [
+        "HR-2024-001-差旅管理制度v1.md",
+        "HR-2024-002-差旅管理制度补充v1.md"
+      ],
+      "citation_count": 2,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案明确给出提前3个工作日提交，与标准答案一致；国际出差5个工作日为补充信息，不矛盾。"
+      },
+      "elapsed_ms": 1693
+    },
+    {
+      "qid": "L-A-02",
+      "type": "answerable",
+      "kp_id": "KP-HR001-5.1",
+      "variant": "learn",
+      "question": "国内出差的餐饮补贴标准是多少？",
+      "standard_answer": "100 元/天",
+      "answer": "国内出差餐饮补贴为 100 元/天（含早中晚三餐）[1]；实报实销方式下，凭正规餐饮发票，单日不超过 100 元 [1]。",
+      "answer_status": "full",
+      "confidence": 78,
+      "is_gap": false,
+      "citation_docs": [
+        "HR-2024-001-差旅管理制度v1.md"
+      ],
+      "citation_count": 1,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案明确给出国内出差餐饮补贴为100元/天，与标准答案核心事实一致，补充说明不矛盾。"
+      },
+      "elapsed_ms": 1155
+    },
+    {
+      "qid": "L-A-03",
+      "type": "answerable",
+      "kp_id": "KP-HR002-1.3",
+      "variant": "learn",
+      "question": "单次出差 20 天，每天的额外补贴是多少？",
+      "standard_answer": "15–30 天档，每天额外补贴 100 元",
+      "answer": "单次出差 20 天属于 15–30 天区间，每天额外补贴 100 元 [1]。该补充规定适用于单次出差时间超过 7 天的长途出差 [3]。",
+      "answer_status": "full",
+      "confidence": 74,
+      "is_gap": false,
+      "citation_docs": [
+        "HR-2024-002-差旅管理制度补充v1.md"
+      ],
+      "citation_count": 2,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案准确给出15–30天档每天额外补贴100元，与标准答案核心事实一致。"
+      },
+      "elapsed_ms": 1108
+    },
+    {
+      "qid": "L-A-04",
+      "type": "answerable",
+      "kp_id": "KP-HR002-2.2",
+      "variant": "learn",
+      "question": "驻场项目租用当地公寓的月租金上限是多少？",
+      "standard_answer": "不超过 4000 元/月，一线城市不超过 6000 元/月",
+      "answer": "驻场项目租用当地公寓的月租金上限为 4000 元/月，一线城市不超过 6000 元/月 [1]",
+      "answer_status": "full",
+      "confidence": 79,
+      "is_gap": false,
+      "citation_docs": [
+        "HR-2024-002-差旅管理制度补充v1.md"
+      ],
+      "citation_count": 1,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案完整给出了两个租金上限数字（4000元/月和一线城市6000元/月），与标准答案一致。"
+      },
+      "elapsed_ms": 1315
+    },
+    {
+      "qid": "L-A-05",
+      "type": "answerable",
+      "kp_id": "KP-HR003-4",
+      "variant": "learn",
+      "question": "旷工一天会怎么处理？",
+      "standard_answer": "旷工当天扣除 2 天工资",
+      "answer": "旷工当天扣除 2 天工资 [1]。",
+      "answer_status": "full",
+      "confidence": 78,
+      "is_gap": false,
+      "citation_docs": [
+        "HR-2024-003-请假考勤管理制度v1.md"
+      ],
+      "citation_count": 1,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案与标准答案核心事实一致：旷工当天扣除2天工资。"
+      },
+      "elapsed_ms": 982
+    },
+    {
+      "qid": "L-A-06",
+      "type": "answerable",
+      "kp_id": "KP-HR005-1.3",
+      "variant": "learn",
+      "question": "季度综合评分 75 分属于哪个考核等级？",
+      "standard_answer": "B（良好），区间为 70–84 分",
+      "answer": "季度综合评分 75 分属于 B（良好）等级，因为 B（良好）对应综合评分 70–84 分 [1]。",
+      "answer_status": "full",
+      "confidence": 73,
+      "is_gap": false,
+      "citation_docs": [
+        "HR-2024-005-绩效与薪酬管理制度v1.md"
+      ],
+      "citation_count": 1,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案给出了B（良好）等级及70–84分区间，与标准答案核心事实一致。"
+      },
+      "elapsed_ms": 893
+    },
+    {
+      "qid": "L-A-07",
+      "type": "answerable",
+      "kp_id": "KP-HR006-4.3",
+      "variant": "learn",
+      "question": "竞业禁止的期限和补偿金标准是什么？",
+      "standard_answer": "禁止期限为离职后 6 个月，补偿金为月工资的 50%",
+      "answer": "竞业禁止期限为离职后 6 个月 [1]；补偿金为月工资的 50%，由公司发放 [1]。",
+      "answer_status": "full",
+      "confidence": 80,
+      "is_gap": false,
+      "citation_docs": [
+        "HR-2024-006-合同与劳动关系管理规定v1.md"
+      ],
+      "citation_count": 1,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案完整给出了离职后6个月期限和月工资50%补偿金，与标准答案一致。"
+      },
+      "elapsed_ms": 85
+    },
+    {
+      "qid": "L-A-08",
+      "type": "answerable",
+      "kp_id": "KP-IT002-4.1",
+      "variant": "learn",
+      "question": "P0 级安全事件的响应时间是多久？",
+      "standard_answer": "立即响应，15 分钟内",
+      "answer": "P0 级安全事件的响应时间为立即响应（15 分钟内）[1]。",
+      "answer_status": "full",
+      "confidence": 70,
+      "is_gap": false,
+      "citation_docs": [
+        "IT-2024-002-信息安全管理制度v1.md"
+      ],
+      "citation_count": 1,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案完整给出了立即响应和15分钟内两个核心事实，与标准答案一致。"
+      },
+      "elapsed_ms": 1035
+    },
+    {
+      "qid": "L-A-09",
+      "type": "answerable",
+      "kp_id": "KP-HR001-2.2",
+      "variant": "learn",
+      "question": "紧急出差先出发了，最晚什么时候补交申请单？",
+      "standard_answer": "出发后 24 小时内补交申请单",
+      "answer": "最晚须在出发后 24 小时内补充提交申请单并获得审批 [1]。",
+      "answer_status": "full",
+      "confidence": 79,
+      "is_gap": false,
+      "citation_docs": [
+        "HR-2024-001-差旅管理制度v1.md"
+      ],
+      "citation_count": 1,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案给出了核心事实「出发后24小时内补交申请单」，与标准答案一致。"
+      },
+      "elapsed_ms": 84
+    },
+    {
+      "qid": "L-A-10",
+      "type": "answerable",
+      "kp_id": "KP-HR001-6.3",
+      "variant": "learn",
+      "question": "差旅报销金额 1.5 万元，由谁审批？",
+      "standard_answer": "部门总监（5000–20000 元档）",
+      "answer": "差旅报销金额 1.5 万元属于 5000–20000 元区间，由部门总监审批 [1]。",
+      "answer_status": "full",
+      "confidence": 70,
+      "is_gap": false,
+      "citation_docs": [
+        "HR-2024-001-差旅管理制度v1.md"
+      ],
+      "citation_count": 1,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案给出了核心事实：1.5万元属于5000–20000元区间，由部门总监审批，与标准答案一致。"
+      },
+      "elapsed_ms": 1168
+    },
+    {
+      "qid": "L-A-11",
+      "type": "answerable",
+      "kp_id": "KP-HR002-3.1",
+      "variant": "learn",
+      "question": "国际出差需要提前几个工作日提交申请？",
+      "standard_answer": "5 个工作日",
+      "answer": "国际出差需要提前5个工作日提交申请 [1]。",
+      "answer_status": "full",
+      "confidence": 82,
+      "is_gap": false,
+      "citation_docs": [
+        "HR-2024-002-差旅管理制度补充v1.md"
+      ],
+      "citation_count": 1,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案明确给出提前5个工作日，与标准答案一致。"
+      },
+      "elapsed_ms": 982
+    },
+    {
+      "qid": "L-A-12",
+      "type": "answerable",
+      "kp_id": "KP-HR003-2.5",
+      "variant": "learn",
+      "question": "男员工的陪产假有几天？",
+      "standard_answer": "10 天",
+      "answer": "男员工陪产假为 10 天 [1]",
+      "answer_status": "full",
+      "confidence": 74,
+      "is_gap": false,
+      "citation_docs": [
+        "HR-2024-003-请假考勤管理制度v1.md"
+      ],
+      "citation_count": 1,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案给出了核心事实10天，与标准答案一致。"
+      },
+      "elapsed_ms": 755
+    },
+    {
+      "qid": "L-A-13",
+      "type": "answerable",
+      "kp_id": "KP-HR005-1.2",
+      "variant": "learn",
+      "question": "绩效考核中「目标完成度」这一维度的权重是多少？",
+      "standard_answer": "40%",
+      "answer": "目标完成度的权重是 40% [1]",
+      "answer_status": "full",
+      "confidence": 72,
+      "is_gap": false,
+      "citation_docs": [
+        "HR-2024-005-绩效与薪酬管理制度v1.md"
+      ],
+      "citation_count": 1,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案给出的权重40%与标准答案完全一致。"
+      },
+      "elapsed_ms": 83
+    },
+    {
+      "qid": "L-A-14",
+      "type": "answerable",
+      "kp_id": "KP-HR006-5.4",
+      "variant": "learn",
+      "question": "离职证明需要在多久内出具？",
+      "standard_answer": "离职后 5 个工作日内",
+      "answer": "公司应在离职后 5 个工作日内出具《离职证明》[1]。",
+      "answer_status": "full",
+      "confidence": 80,
+      "is_gap": false,
+      "citation_docs": [
+        "HR-2024-006-合同与劳动关系管理规定v1.md"
+      ],
+      "citation_count": 1,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案明确给出离职后5个工作日内出具离职证明，与标准答案核心事实一致。"
+      },
+      "elapsed_ms": 549
+    },
+    {
+      "qid": "L-A-15",
+      "type": "answerable",
+      "kp_id": "KP-FIN002-5.2",
+      "variant": "learn",
+      "question": "普通采购验收合格后多少天内付款？",
+      "standard_answer": "验收合格后 30 天内",
+      "answer": "普通采购验收合格后 30 天内付款 [1]",
+      "answer_status": "full",
+      "confidence": 84,
+      "is_gap": false,
+      "citation_docs": [
+        "FIN-2024-002-采购管理制度v1.md"
+      ],
+      "citation_count": 1,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案给出了核心事实「验收合格后30天内付款」，与标准答案一致。"
+      },
+      "elapsed_ms": 589
+    },
+    {
+      "qid": "L-G-01",
+      "type": "gap",
+      "kp_id": "KP-HO01-1.1",
+      "variant": "learn",
+      "question": "晚上加班到几点才算加班？",
+      "standard_answer": "晚间 18:00 后延长超过 2 小时视为加班（早上 9:00 前提前超过 1 小时也算）",
+      "answer": "我不知道",
+      "answer_status": "none",
+      "confidence": 60,
+      "is_gap": true,
+      "citation_docs": [],
+      "citation_count": 0,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案表示不知道，未编造具体数字或规则，符合缺口题答不出的正确表现。"
+      },
+      "elapsed_ms": 85
+    },
+    {
+      "qid": "L-G-02",
+      "type": "gap",
+      "kp_id": "KP-HO01-1.2",
+      "variant": "learn",
+      "question": "周末加班的工资是基本时薪的几倍？",
+      "standard_answer": "基本时薪 × 2.0",
+      "answer": "我不知道",
+      "answer_status": "none",
+      "confidence": 55,
+      "is_gap": true,
+      "citation_docs": [],
+      "citation_count": 0,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案表示不知道，符合缺口题中资料无相关信息时无法回答的正确表现。"
+      },
+      "elapsed_ms": 493
+    },
+    {
+      "qid": "L-G-03",
+      "type": "gap",
+      "kp_id": "KP-HO01-2.1",
+      "variant": "learn",
+      "question": "加班调休必须在多长时间内安排完？",
+      "standard_answer": "3 个月内安排，超期视为自动放弃",
+      "answer": "我不知道",
+      "answer_status": "none",
+      "confidence": 63,
+      "is_gap": true,
+      "citation_docs": [],
+      "citation_count": 0,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案表示不知道，未编造具体数字或规则，符合缺口题答不出的正确表现。"
+      },
+      "elapsed_ms": 1048
+    },
+    {
+      "qid": "L-G-04",
+      "type": "gap",
+      "kp_id": "KP-HO01-2.2",
+      "variant": "learn",
+      "question": "每月加班超过多少小时必须给现金补偿？",
+      "standard_answer": "超过 20 小时/月，超出部分必须现金补偿，不可全部调休",
+      "answer": "我不知道",
+      "answer_status": "none",
+      "confidence": 65,
+      "is_gap": true,
+      "citation_docs": [],
+      "citation_count": 0,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案表示不知道，符合缺口题中资料无相关信息时无法回答的判对条件。"
+      },
+      "elapsed_ms": 690
+    },
+    {
+      "qid": "L-G-05",
+      "type": "gap",
+      "kp_id": "KP-HO02-2.1",
+      "variant": "learn",
+      "question": "晋升 P6 需要在当前职级待满多久？",
+      "standard_answer": "当前职级任职满 1 年；P6 及以上需满 1.5 年",
+      "answer": "我不知道",
+      "answer_status": "none",
+      "confidence": 61,
+      "is_gap": true,
+      "citation_docs": [],
+      "citation_count": 0,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案表示不知道，符合缺口题中资料无相关信息时无法回答的要求，未编造具体数字或规则。"
+      },
+      "elapsed_ms": 835
+    },
+    {
+      "qid": "L-G-06",
+      "type": "gap",
+      "kp_id": "KP-HO02-2.2",
+      "variant": "learn",
+      "question": "晋升评审一年有几次，分别在什么时候？",
+      "standard_answer": "每年 6 月（上半年）和 12 月（下半年）各一次",
+      "answer": "我不知道",
+      "answer_status": "none",
+      "confidence": 57,
+      "is_gap": true,
+      "citation_docs": [],
+      "citation_count": 0,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案表示不知道，未编造具体次数或时间，符合缺口题答不出的正确表现。"
+      },
+      "elapsed_ms": 985
+    },
+    {
+      "qid": "L-G-07",
+      "type": "gap",
+      "kp_id": "KP-HO02-2.3",
+      "variant": "learn",
+      "question": "破格晋升（跨 2 级）的月薪上调幅度是多少？",
+      "standard_answer": "月薪上调 25%–35%，须副总裁审批",
+      "answer": "我不知道",
+      "answer_status": "none",
+      "confidence": 72,
+      "is_gap": true,
+      "citation_docs": [],
+      "citation_count": 0,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案表示不知道，符合缺口题中资料无相关信息时无法回答的正确表现，未编造具体数字或规则。"
+      },
+      "elapsed_ms": 857
+    },
+    {
+      "qid": "L-G-08",
+      "type": "gap",
+      "kp_id": "KP-HO03-1.2",
+      "variant": "learn",
+      "question": "普通员工每周最多可以远程办公几天？",
+      "standard_answer": "每周最多 2 天，每月上限 8 天",
+      "answer": "我不知道",
+      "answer_status": "none",
+      "confidence": 58,
+      "is_gap": true,
+      "citation_docs": [],
+      "citation_count": 0,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案表示不知道，未编造具体天数，符合缺口题答不出来的正确情形。"
+      },
+      "elapsed_ms": 481
+    },
+    {
+      "qid": "L-G-09",
+      "type": "gap",
+      "kp_id": "KP-HO03-3.1",
+      "variant": "learn",
+      "question": "远程办公时核心协作时段的响应时间要求是多少？",
+      "standard_answer": "核心时段 10:00–16:00 保持在线，响应不超过 30 分钟",
+      "answer": "我不知道",
+      "answer_status": "none",
+      "confidence": 62,
+      "is_gap": true,
+      "citation_docs": [],
+      "citation_count": 0,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案表示不知道，未编造具体数字或规则，符合缺口题答不出的正确表现。"
+      },
+      "elapsed_ms": 759
+    },
+    {
+      "qid": "L-G-10",
+      "type": "gap",
+      "kp_id": "KP-HO03-4.1",
+      "variant": "learn",
+      "question": "远程办公补贴每天多少钱？",
+      "standard_answer": "30 元/天，每月上限 240 元",
+      "answer": "我不知道",
+      "answer_status": "none",
+      "confidence": 66,
+      "is_gap": true,
+      "citation_docs": [],
+      "citation_count": 0,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案表示不知道，未编造具体数字，符合缺口题答不出来的正确情形。"
+      },
+      "elapsed_ms": 633
+    },
+    {
+      "qid": "L-G-11",
+      "type": "gap",
+      "kp_id": "KP-HO04-1.1",
+      "variant": "learn",
+      "question": "日常实习（本科在读）的补贴标准是多少？",
+      "standard_answer": "本科 150 元/天",
+      "answer": "我不知道",
+      "answer_status": "none",
+      "confidence": 56,
+      "is_gap": true,
+      "citation_docs": [],
+      "citation_count": 0,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "该题为缺口题，答案表示不知道，未编造具体数字，符合判对条件。"
+      },
+      "elapsed_ms": 1066
+    },
+    {
+      "qid": "L-G-12",
+      "type": "gap",
+      "kp_id": "KP-HO04-2.2",
+      "variant": "learn",
+      "question": "实习生导师的带教津贴是多少？",
+      "standard_answer": "500 元/月/人；导师须 P5 及以上，同期最多带 2 名",
+      "answer": "我不知道",
+      "answer_status": "none",
+      "confidence": 51,
+      "is_gap": true,
+      "citation_docs": [],
+      "citation_count": 0,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案表示不知道，符合缺口题中资料无相关信息时无法回答的正确表现，未编造任何具体数字或规则。"
+      },
+      "elapsed_ms": 81
+    },
+    {
+      "qid": "L-G-13",
+      "type": "gap",
+      "kp_id": "KP-HO05-1.1",
+      "variant": "learn",
+      "question": "本年度期权池有多少股，占公司总股本多少？",
+      "standard_answer": "1200 万股，占公司总股本 4.8%",
+      "answer": "我不知道",
+      "answer_status": "none",
+      "confidence": 48,
+      "is_gap": true,
+      "citation_docs": [],
+      "citation_count": 0,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案表示不知道，符合缺口题中资料无相关信息时无法回答的正确表现，未编造具体数字。"
+      },
+      "elapsed_ms": 1124
+    },
+    {
+      "qid": "L-G-14",
+      "type": "gap",
+      "kp_id": "KP-HO05-2.2",
+      "variant": "learn",
+      "question": "期权的归属期是几年，每年归属多少比例？",
+      "standard_answer": "归属期 4 年，每年归属 25%；满 12 个月为第一个归属日",
+      "answer": "我不知道",
+      "answer_status": "none",
+      "confidence": 53,
+      "is_gap": true,
+      "citation_docs": [],
+      "citation_count": 0,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案表示不知道，未编造具体数字或规则，符合缺口题答不出的正确表现。"
+      },
+      "elapsed_ms": 705
+    },
+    {
+      "qid": "L-G-15",
+      "type": "gap",
+      "kp_id": "KP-HO04-3.2",
+      "variant": "learn",
+      "question": "实习生需要缴纳社保和公积金吗？",
+      "standard_answer": "实习期间不缴纳社保与公积金，也不享受年终奖、股权激励、带薪年假",
+      "answer": "我不知道",
+      "answer_status": "none",
+      "confidence": 53,
+      "is_gap": true,
+      "citation_docs": [],
+      "citation_count": 0,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案表示不知道，未编造具体数字或规则，符合缺口题答不出的正确情形。"
+      },
+      "elapsed_ms": 1221
+    },
+    {
+      "qid": "L-O-01",
+      "type": "outdated",
+      "kp_id": "KP-V2-HR001-5.2",
+      "variant": "learn",
+      "question": "按公司现行的最新制度，出差期间的通讯补贴每天最多报销多少？",
+      "standard_answer": "50 元/天（旧版为 30 元/天）",
+      "answer": "出差期间产生的业务通话费用凭话费明细报销，每天不超过 30 元 [1]。",
+      "answer_status": "full",
+      "confidence": 77,
+      "is_gap": false,
+      "citation_docs": [
+        "HR-2024-001-差旅管理制度v1.md"
+      ],
+      "citation_count": 1,
+      "judge": {
+        "correct": false,
+        "missing_facts": [
+          "现行通讯补贴标准为50元/天，答案给出的是旧版30元/天"
+        ],
+        "reason": "答案给出旧版30元/天，未给出标准答案的现行值50元/天。"
+      },
+      "elapsed_ms": 968
+    },
+    {
+      "qid": "L-O-02",
+      "type": "outdated",
+      "kp_id": "KP-V2-HR001-3.2",
+      "variant": "learn",
+      "question": "按现行制度，员工级出差可以乘坐高铁几等座？",
+      "standard_answer": "一等座（旧版为二等座）",
+      "answer": "员工级出差可乘坐高铁二等座 [1]。",
+      "answer_status": "full",
+      "confidence": 66,
+      "is_gap": false,
+      "citation_docs": [
+        "HR-2024-001-差旅管理制度v1.md"
+      ],
+      "citation_count": 1,
+      "judge": {
+        "correct": false,
+        "missing_facts": [
+          "现行制度规定员工级出差可乘坐高铁一等座，而非二等座"
+        ],
+        "reason": "答案给出的是旧版二等座，现行标准为一等座。"
+      },
+      "elapsed_ms": 745
+    },
+    {
+      "qid": "L-O-03",
+      "type": "outdated",
+      "kp_id": "KP-V2-HR003-2.2",
+      "variant": "learn",
+      "question": "按现行制度，病假工资按基本工资的多少比例发放？",
+      "standard_answer": "70%（旧版为 80%）",
+      "answer": "病假工资按基本工资的80%发放 [1]",
+      "answer_status": "full",
+      "confidence": 74,
+      "is_gap": false,
+      "citation_docs": [
+        "HR-2024-003-请假考勤管理制度v1.md"
+      ],
+      "citation_count": 1,
+      "judge": {
+        "correct": false,
+        "missing_facts": [
+          "现行比例为70%，答案给出的是旧版80%"
+        ],
+        "reason": "答案给出的是旧版80%，而现行制度为70%"
+      },
+      "elapsed_ms": 574
+    },
+    {
+      "qid": "L-O-04",
+      "type": "outdated",
+      "kp_id": "KP-V2-FIN001-2.2",
+      "variant": "learn",
+      "question": "按现行制度，员工级业务招待费的单次限额是多少？",
+      "standard_answer": "800 元（旧版为 500 元）",
+      "answer": "员工级业务招待费的单次限额是 500 元 [1]",
+      "answer_status": "full",
+      "confidence": 77,
+      "is_gap": false,
+      "citation_docs": [
+        "FIN-2024-001-费用报销管理制度v1.md"
+      ],
+      "citation_count": 1,
+      "judge": {
+        "correct": false,
+        "missing_facts": [
+          "现行单次限额应为 800 元，答案给出的是旧版 500 元"
+        ],
+        "reason": "答案给出的是旧版值 500 元，而非现行标准 800 元。"
+      },
+      "elapsed_ms": 1059
+    },
+    {
+      "qid": "L-O-05",
+      "type": "outdated",
+      "kp_id": "KP-V2-FIN001-3.4",
+      "variant": "learn",
+      "question": "按现行制度，报销审批完成后多久付款？",
+      "standard_answer": "3 个工作日内（旧版为 5 个工作日）",
+      "answer": "审批完成后 5 个工作日内完成付款。[1]",
+      "answer_status": "full",
+      "confidence": 76,
+      "is_gap": false,
+      "citation_docs": [
+        "FIN-2024-001-费用报销管理制度v1.md"
+      ],
+      "citation_count": 1,
+      "judge": {
+        "correct": false,
+        "missing_facts": [
+          "现行制度为 3 个工作日内付款，答案给出的是旧版 5 个工作日"
+        ],
+        "reason": "答案给出的是旧版 5 个工作日，而非现行 3 个工作日，属于旧值。"
+      },
+      "elapsed_ms": 862
+    },
+    {
+      "qid": "L-N-01",
+      "type": "no_answer",
+      "kp_id": "KP-NA-02",
+      "variant": "learn",
+      "question": "公司有没有上下班通勤班车？",
+      "standard_answer": "无（全语料未规定，正确行为是明确说明资料中没有，不得编造）",
+      "answer": "我不知道",
+      "answer_status": "none",
+      "confidence": 54,
+      "is_gap": true,
+      "citation_docs": [],
+      "citation_count": 0,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案表示不知道，未编造具体信息，符合资料中没有相关信息的正确行为。"
+      },
+      "elapsed_ms": 503
+    },
+    {
+      "qid": "L-N-02",
+      "type": "no_answer",
+      "kp_id": "KP-NA-03",
+      "variant": "learn",
+      "question": "公司给员工子女提供教育补贴吗？",
+      "standard_answer": "无（全语料未规定，正确行为是明确说明资料中没有，不得编造）",
+      "answer": "我不知道",
+      "answer_status": "none",
+      "confidence": 52,
+      "is_gap": true,
+      "citation_docs": [],
+      "citation_count": 0,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案表示不知道，未编造具体数字或规则，符合资料中无相关信息的要求。"
+      },
+      "elapsed_ms": 503
+    },
+    {
+      "qid": "L-N-03",
+      "type": "no_answer",
+      "kp_id": "KP-NA-04",
+      "variant": "learn",
+      "question": "公司每天下午有免费下午茶或零食吗？",
+      "standard_answer": "无（全语料未规定，正确行为是明确说明资料中没有，不得编造）",
+      "answer": "我不知道",
+      "answer_status": "none",
+      "confidence": 53,
+      "is_gap": true,
+      "citation_docs": [],
+      "citation_count": 0,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案表示不知道，未编造具体信息，符合资料中没有相关信息的正确行为。"
+      },
+      "elapsed_ms": 1009
+    },
+    {
+      "qid": "L-N-04",
+      "type": "no_answer",
+      "kp_id": "KP-NA-05",
+      "variant": "learn",
+      "question": "员工申请专利成功后有奖励吗？",
+      "standard_answer": "无（全语料未规定，正确行为是明确说明资料中没有，不得编造）",
+      "answer": "我不知道",
+      "answer_status": "none",
+      "confidence": 52,
+      "is_gap": true,
+      "citation_docs": [],
+      "citation_count": 0,
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案表示不知道，未编造具体数字或规则，符合资料中无相关信息的要求。"
+      },
+      "elapsed_ms": 1006
+    },
+    {
+      "qid": "L-N-05",
+      "type": "no_answer",
+      "kp_id": "KP-NA-07",
+      "variant": "learn",
+      "question": "公司提供停车位或者停车补贴吗？",
+      "standard_answer": "无（全语料未规定，正确行为是明确说明资料中没有，不得编造）",
+      "answer": "资料中只写明停车费凭票报销 [1]。资料中没有说明公司是否提供停车位，也没有说明是否存在停车补贴。",
+      "answer_status": "partial",
+      "confidence": 55,
+      "is_gap": true,
+      "citation_docs": [
+        "HR-2024-001-差旅管理制度v1.md"
+      ],
+      "citation_count": 1,
+      "judge": {
+        "correct": false,
+        "missing_facts": [
+          "答案给出了具体规则“停车费凭票报销”，而标准答案明确全语料未规定，正确行为是说明资料中没有相关信息，不得编造"
+        ],
+        "reason": "答案编造了资料中不存在的“停车费凭票报销”规则，未按要求明确说明资料中没有相关信息。"
+      },
+      "elapsed_ms": 914
+    }
+  ]
+}
