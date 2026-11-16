@@ -122,7 +122,7 @@ BM25 索引**不落盘**，每次从 SQLite 建，用 `(chunk 数, 最大 create
 
 详见 `docs/adr/0004-混合检索.md`。
 
-## 七、M1 收口：ADR 0002 核对（Day 10 第 1 项）
+## 六、M1 收口①：ADR 0002 核对
 
 计划要求「核对 ADR 0002 是否仍与实现一致」。把文档里的论断逐条用数据验一遍（`scripts/check_adr0002.py`，可重跑）：
 
@@ -139,13 +139,46 @@ BM25 索引**不落盘**，每次从 SQLite 建，用 `(chunk 数, 最大 create
 
 **结论：ADR 0002 与实现一致，无需改代码**（`models.py` 的 `sequence` 注释已写明「不是小节内序号」，无需补）。
 
+## 七、M1 收口②：测试补齐、验收与 tag
+
+### 1. 新增两个测试文件（9 个用例）
+
+| 文件 | 用例 | 验什么 |
+|---|---|---|
+| `tests/test_ingest_version.py` | 4 | 同 doc_key 上传两次 → v1/v2；旧版 chunk 仍 active；不同 doc_key 不串版本；sequence 整篇连续递增 |
+| `tests/test_loader_branches.py` | 5 | Markdown 走标题切分（含 `.MARKDOWN` 大小写）；非 Markdown 退回固定长度且 `header_path` 为空；空文件名走兜底 |
+
+隔离方式沿用 `tests/test_content_hash.py` 的 `ingest_env` 模式：`tmp_path` + 独立 `create_engine` + `monkeypatch` loader 模块的 `SessionLocal`。
+
+> 踩的坑：第一版测试用了 conftest 里**不存在**的 `db` fixture（conftest 只有 `_guard_real_data_untouched` 和临时目录环境变量）。`fixture 'db' not found` 直接报错。教训：**写测试前先看 `tests/conftest.py` 提供了什么，不要假设**。
+
+### 2. M1 验收（全部通过）
+
+```
+uv run pytest -q            → 274 passed
+uv run ruff check .         → All checks passed
+check_manifest.py           → ✓ MANIFEST 与语料实际完全一致
+check_questions.py          → ✓ 全部通过
+check_retrieval_boost.py    → 端到端 2/2 PASS（缺陷 A 修好的证据）
+```
+
+### 3. 打 tag
+
+```
+m1-static-rag → 06bcd25
+"M1 静态 RAG 达标：上传→提问→带引用回答；A 组基线 33/40（测试集）；274 tests / ruff clean"
+```
+
+> tag 打法踩的坑：第一次在 ruff 还是红（4 个 E501）的时候就把 tag 打上了，等于给一个不干净的状态拍了快照。修完 lint 后用 `git tag -f -a` 前移到干净提交。**以后 tag 前必须先把 ruff + pytest 跑绿。**
+
 ## 八、遗留
 
 - [ ] **缺陷 B 未解决**（当前语料复现不了）；若 Day 29 重现，用 `scripts/judge_defect_b.py` 重做判决
 - [ ] 判分器对「答案里出现语料外/语料内事实」的判定不可靠（`L-N-05`），Day 24 处理
 - [ ] 混合检索冷启动会多一次全量建索引（135 chunk，可忽略）
 - [ ] 32 对同知识点换问法仍未人工逐对检查
-- [ ] M1 收口待办：打 tag `m1-static-rag`、补 ingest version 递增与 loader 分支测试
+- [ ] 未配 pre-commit 钩子：这次甚至出现了「ruff 红着就 commit + tag」。建议在 `AGENTS.md` 写死「commit/tag 前必须 `ruff check . && pytest -q`」，或直接装 pre-commit
+- [x] ~~M1 收口待办：打 tag、补 ingest version 递增与 loader 分支测试~~（本日完成，见第八节）
 
 ## 明天第一件事
 
@@ -155,6 +188,8 @@ Day 11：缺口检测与去重聚类（`knowledge_gaps`）
 - 用向量聚类做去重（`cluster_id` + `count`）
 - 验收：学习集中 15 道缺口题产生 15 条 gap，`reason` 正确
 
+**M1 已收口**（tag `m1-static-rag`），A 组基线存档在 `experiments/results/A_baseline.json`，Day 31 五组对照的参照就是它。
+
 ## 知识点
 
 - **「召回不到」和「排不进 top-K」是两个不同问题**：top_K 开到 20 就能分清，这是最便宜的一次诊断
@@ -162,3 +197,5 @@ Day 11：缺口检测与去重聚类（`knowledge_gaps`）
 - **RRF 只用名次**，天然免疫不同检索器的分数量纲差异
 - **派生索引不落盘就不会有一致性问题**：BM25 每次从 SQLite 重建（带签名缓存），比落盘 + 一致性校验省事得多
 - **中性效果也是结论**：邻段扩展 0 题变化，就该默认关掉，而不是「反正开着也没坏处」——它会消耗上下文并扩大误答面
+- **写测试前先看 conftest**：项目里有什么 fixture 就⽤什么，假定的 fixture 会直接 `fixture not found`
+- **tag 是给「干净状态」拍的快照**：lint 未过、测试未跑绿时打 tag，等于把一个半成品冻结进历史
