@@ -47,3 +47,15 @@ def confidence_caption(confidence: int, low: bool) -> str:
 
 def kb_label(kb: Dict[str, Any]) -> str:
     return f"{kb.get('name', '未命名')}（{kb.get('document_count', 0)} 份文档）"
+
+
+def reason_distribution_label(distribution: Dict[str, int]) -> str:
+    """把 {'none': 3, 'partial': 1} 变成可读的「none×3 · partial×1」，按数量降序。"""
+    if not distribution:
+        return "原因未知"
+    parts = [f"{reason}×{n}" for reason, n in sorted(distribution.items(), key=lambda kv: -kv[1])]
+    return " · ".join(parts)
+
+
+def gap_status_label(status: str) -> str:
+    return "✅ 已解决" if status == "resolved" else "🕳 待解决"

@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.api.gaps import router as gaps_router
 from app.api.kb import router as kb_router
 from app.api.qa import router as qa_router
 from app.config import settings
@@ -32,6 +33,7 @@ app = FastAPI(title=settings.app_name, lifespan=lifespan)
 # 注册路由
 app.include_router(kb_router)
 app.include_router(qa_router)
+app.include_router(gaps_router)
 
 
 @app.get("/api/health")
