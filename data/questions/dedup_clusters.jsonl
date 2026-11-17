@@ -1,0 +1,20 @@
+{"qid": "C1-01", "question": "晚上加班到几点才算加班？", "cluster": "c1"}
+{"qid": "C1-02", "question": "下班后工作到多晚算加班？", "cluster": "c1"}
+{"qid": "C1-03", "question": "加班到几点才开始算加班？", "cluster": "c1"}
+{"qid": "C2-01", "question": "周末加班的工资是基本时薪的几倍？", "cluster": "c2"}
+{"qid": "C2-02", "question": "周六周日来上班，工资翻几倍？", "cluster": "c2"}
+{"qid": "C2-03", "question": "周末加班工资标准是多少倍？", "cluster": "c2"}
+{"qid": "C3-01", "question": "普通员工每周最多可以远程办公几天？", "cluster": "c3"}
+{"qid": "C3-02", "question": "一周能在家办公几天？普通员工的话", "cluster": "c3"}
+{"qid": "C4-01", "question": "远程办公补贴每天多少钱？", "cluster": "c4"}
+{"qid": "C4-02", "question": "在家上班公司给钱吗，按天算多少？", "cluster": "c4"}
+{"qid": "C5-01", "question": "日常实习（本科在读）的补贴标准是多少？", "cluster": "c5"}
+{"qid": "C5-02", "question": "本科生日常实习一天拿多少补贴？", "cluster": "c5"}
+{"qid": "C6-01", "question": "晋升 P6 需要在当前职级待满多久？", "cluster": "c6"}
+{"qid": "C6-02", "question": "升到 P6 要求在当前职级干满多长时间？", "cluster": "c6"}
+{"qid": "C7-01", "question": "期权的归属期是几年，每年归属多少比例？", "cluster": "c7"}
+{"qid": "C7-02", "question": "期权分几年归属，每年归属多少？", "cluster": "c7"}
+{"qid": "C7-03", "question": "期权要几年归属完，每年归多少？", "cluster": "c7"}
+{"qid": "C8-01", "question": "实习生需要缴纳社保和公积金吗？", "cluster": "c8"}
+{"qid": "C8-02", "question": "实习期间公司会给交五险一金吗？", "cluster": "c8"}
+{"qid": "C8-03", "question": "实习生要不要交社保和公积金？", "cluster": "c8"}

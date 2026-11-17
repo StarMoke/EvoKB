@@ -47,6 +47,14 @@ class Settings(BaseSettings):
     #   学习集 0 题变化，已删除（见 ADR 0004 与 scripts/judge_defect_b.py）。
     retrieval_hybrid: bool = True
 
+    # 缺口去重（Day 12 两阶段：向量粗筛 + LLM 判重，见 ADR 0004）
+    # tau_low：向量粗筛下限，相似度 < tau_low 的簇直接排除（视为不同问题）。
+    #   Day 12 在 40 对标注数据上扫描定稿 0.65：同义召回 95%、different 通过粗筛 85%，
+    #   端到端 F1 0.974（precision 1.000 / recall 0.950）。
+    # candidate_k：LLM 判重候选上限（取相似度最高的 k 个簇，命中即停；见 Claude Day 12 意见 4）。
+    dedup_tau_low: float = 0.65
+    dedup_candidate_k: int = 3
+
     # 存储位置：默认都在项目根目录下。
     # 做独立实验 / 测试时用环境变量覆盖（DATABASE_URL / CHROMA_PATH / UPLOAD_DIR），
     # 每组实验一套库，互不污染（设计文档 §9.7、实施计划 Day 31）。

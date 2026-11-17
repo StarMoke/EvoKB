@@ -4,20 +4,25 @@ qa_answered_poorly → dedup_gaps → save_gap → END
 
 - 触发：一次答不好的问答（is_gap=True，由 ask() 判定后调用，图内**不再重判**）
 - 不带 checkpointer、不跨天：生命周期归数据库（§3.2）
-- dedup_gaps 本日用「规范化后精确匹配」占位，Day 12 换成向量粗筛 + LLM 判重
+- dedup_gaps（Day 12）：精确匹配(第0阶段) → 向量粗筛 → LLM 判重，见 app/gaps/cluster.py
 - 存法：每次出现记一行，同簇共享 cluster_id；count 恒 1，真值 = GROUP BY cluster_id
+- 整条图共用同一个 db session（Day 12 修 Day 11 遗留：dedup 与 save 各开一个 session，
+  并发同问时会各自新建簇）
 
 节点异常会原样冒泡给调用方（ask() 里 try/except + 记日志），图本身不吞异常。
 """
 
+import json
 import uuid
 from typing import Optional, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
+from app.config import settings
 from app.db.enums import GapStatus
 from app.db.models import KnowledgeGap
 from app.db.session import SessionLocal as _default_session_factory
+from app.gaps.cluster import dedup_decision
 from app.gaps.detect import normalize_question, reason_from_answer_status
 
 
@@ -31,13 +36,19 @@ class GapState(TypedDict, total=False):
     # dedup_gaps 填充
     cluster_id: str
     existing_gap_id: Optional[str]
+    dedup_evidence: dict
     # save_gap 填充
     gap_id: str
 
 
-def build_gap_graph(session_factory=None):
-    """编译图 1。session_factory 不传时用进程默认的 SessionLocal（测试注入临时库）。"""
-    factory = session_factory if session_factory is not None else _default_session_factory
+def build_gap_graph(db, embeddings=None, llm=None, tau_low=None, k=None):
+    """编译图 1。db 是整条图共用的 session（由 run_gap_graph 开好传入）。
+
+    embeddings / llm 允许为 None：dedup_decision 会在真正需要时惰性解析
+    （精确匹配命中 / 空库时不加载嵌入模型，见 app/gaps/cluster.py）。
+    """
+    tau = settings.dedup_tau_low if tau_low is None else tau_low
+    cand_k = settings.dedup_candidate_k if k is None else k
 
     def qa_answered_poorly(state: GapState) -> dict:
         # 只做 reason 映射 + 问法规范化，不判断「是不是缺口」（is_gap 是唯一出口）
@@ -47,43 +58,31 @@ def build_gap_graph(session_factory=None):
         }
 
     def dedup_gaps(state: GapState) -> dict:
-        """精确匹配占位：同 kb_id + 同规范化问题 + open 的已有缺口，复用其 cluster_id。"""
-        db = factory()
-        try:
-            existing = (
-                db.query(KnowledgeGap)
-                .filter(
-                    KnowledgeGap.kb_id == state["kb_id"],
-                    KnowledgeGap.question == state["question"],
-                    KnowledgeGap.status == GapStatus.OPEN.value,
-                )
-                .first()
-            )
-            if existing is not None:
-                return {"cluster_id": existing.cluster_id, "existing_gap_id": existing.id}
-            return {"cluster_id": str(uuid.uuid4()), "existing_gap_id": None}
-        finally:
-            db.close()
+        decision = dedup_decision(
+            db, state["kb_id"], state["question"], embeddings, llm, tau, cand_k
+        )
+        return {
+            "cluster_id": decision["cluster_id"],
+            "existing_gap_id": decision["existing_gap_id"],
+            "dedup_evidence": decision["evidence"],
+        }
 
     def save_gap(state: GapState) -> dict:
         """每次出现记一行：无条件新建（count 恒 1），cluster_id 由 dedup_gaps 决定。"""
-        db = factory()
-        try:
-            gap = KnowledgeGap(
-                id=str(uuid.uuid4()),
-                kb_id=state["kb_id"],
-                qa_record_id=state["qa_record_id"],
-                question=state["question"],
-                reason=state["reason"],
-                cluster_id=state["cluster_id"],
-                count=1,
-                status=GapStatus.OPEN.value,
-            )
-            db.add(gap)
-            db.commit()
-            return {"gap_id": gap.id}
-        finally:
-            db.close()
+        gap = KnowledgeGap(
+            id=str(uuid.uuid4()),
+            kb_id=state["kb_id"],
+            qa_record_id=state["qa_record_id"],
+            question=state["question"],
+            reason=state["reason"],
+            cluster_id=state["cluster_id"],
+            count=1,
+            status=GapStatus.OPEN.value,
+            dedup_evidence=json.dumps(state.get("dedup_evidence"), ensure_ascii=False),
+        )
+        db.add(gap)
+        db.commit()
+        return {"gap_id": gap.id}
 
     graph = StateGraph(GapState)
     graph.add_node("qa_answered_poorly", qa_answered_poorly)
@@ -102,12 +101,24 @@ def run_gap_graph(
     question: str,
     answer_status: str,
     session_factory=None,
+    embeddings=None,
+    llm=None,
+    tau_low=None,
+    k=None,
 ) -> dict:
-    """触发图 1 的入口：写一条缺口（失败由调用方捕获，不影响问答返回）。"""
-    inputs: GapState = {
-        "qa_record_id": qa_record_id,
-        "kb_id": kb_id,
-        "question": question,
-        "answer_status": answer_status,
-    }
-    return build_gap_graph(session_factory).invoke(inputs)
+    """触发图 1 的入口：写一条缺口（失败由调用方捕获，不影响问答返回）。
+
+    整条图共用一个 db session，避免 dedup 查询与 save 写入之间出现并发建簇窗口。
+    """
+    factory = session_factory if session_factory is not None else _default_session_factory
+    db = factory()
+    try:
+        graph = build_gap_graph(db, embeddings=embeddings, llm=llm, tau_low=tau_low, k=k)
+        return graph.invoke({
+            "qa_record_id": qa_record_id,
+            "kb_id": kb_id,
+            "question": question,
+            "answer_status": answer_status,
+        })
+    finally:
+        db.close()

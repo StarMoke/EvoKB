@@ -112,6 +112,8 @@ class KnowledgeGap(Base):
     reason = Column(String(50))
     cluster_id = Column(String)  # 同类问题共用的簇 id（Day 11 精确匹配占位，Day 12 换聚类）
     count = Column(Integer, default=1)  # 恒为 1（占位）；真实计数 = GROUP BY cluster_id
+    # JSON：判重留痕（和谁比、相似度、LLM 理由、是否 dedup_failed），Day 19 trace 用（Day 12 加）
+    dedup_evidence = Column(Text)
     status = Column(String(20), default="open")  # open / resolved
     resolved_by = Column(String(50))  # new_document / manual / experience_injected
     created_at = Column(String, default=lambda: datetime.now(timezone.utc).isoformat())

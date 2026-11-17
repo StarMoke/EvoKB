@@ -120,7 +120,8 @@ def main() -> int:
     finally:
         db.close()
     dup_clusters = [c for c, n in Counter(r.cluster_id for r in rows2).items() if n == 2]
-    print(f"\n[去重验证] 同题再问一次 → 总行数={len(rows2)} 簇数={len({r.cluster_id for r in rows2})}")
+    n_clusters2 = len({r.cluster_id for r in rows2})
+    print(f"\n[去重验证] 同题再问一次 → 总行数={len(rows2)} 簇数={n_clusters2}")
     print(f"  出现 2 行的簇数={len(dup_clusters)}（应为 1）")
     if len(rows2) != 16 or len({r.cluster_id for r in rows2}) != 15 or len(dup_clusters) != 1:
         print("✗ 去重验证失败")
