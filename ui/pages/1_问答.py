@@ -70,8 +70,31 @@ def render_turn(idx: int, turn: dict) -> None:
         for c in r["citations"]:
             with st.expander(citation_title(c)):
                 st.markdown("> " + to_markdown(c.get("snippet", "")))
-        if st.button("答错了", key=f"wrong_{idx}", help="用来提交正确说法（功能开发中）"):
-            st.info("纠正功能还没接入：这次点击不会被保存。")
+        if st.button("答错了", key=f"wrong_{idx}"):
+            st.session_state.setdefault("correcting_for", {}).setdefault(
+                idx, {"show": False}
+            )
+            st.session_state["correcting_for"][idx]["show"] = True
+
+        # 弹输入框收正确说法
+        if st.session_state.get("correcting_for", {}).get(idx, {}).get("show"):
+            with st.form(key=f"correct_form_{idx}"):
+                correct_answer = st.text_input(
+                    "正确的说法是？", key=f"correct_input_{idx}"
+                )
+                submitted = st.form_submit_button("提交纠正")
+            if submitted:
+                if not correct_answer.strip():
+                    st.warning("纠正内容不能为空")  # 前端也拦空串
+                else:
+                    try:
+                        client.submit_correction(
+                            turn["result"]["record_id"], correct_answer
+                        )
+                        st.success("已提交，待审核")  # 明确反馈，不静默
+                        st.session_state["correcting_for"][idx]["show"] = False
+                    except ApiError as e:
+                        st.error(str(e))
 
 
 for i, past in enumerate(st.session_state.history):

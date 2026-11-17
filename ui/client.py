@@ -84,7 +84,10 @@ class EvoKBClient:
         return self._request(
             "POST", "/api/ask", json={"kb_id": kb_id, "question": question, "top_k": top_k}
         )
-
+    def submit_correction(self, record_id: str, correct_answer: str) -> Dict[str, Any]:
+        return self._request(
+            "POST", f"/api/ask/{record_id}/correct", json={"correct_answer": correct_answer}
+        )
     def get_gaps(
         self, kb_id: str, status: str = "open", limit: int = 50, offset: int = 0
     ) -> Dict[str, Any]:

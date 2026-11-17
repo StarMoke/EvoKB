@@ -241,6 +241,7 @@ class RAGEngine:
             "confidence": confidence,
             "is_gap": is_gap,
             "answer_status": answer_status,
+            "record_id": record_id,
         }
 
     def _render_hit(self, idx: int, hit: Dict, doc_names: Dict[str, str]) -> str:
@@ -276,6 +277,7 @@ class RAGEngine:
             "confidence": 0,
             "is_gap": True,
             "answer_status": STATUS_NONE,
+            "record_id": record_id,
         }
 
     def _save_qa_record(self, kb_id: str, question: str, answer: str,

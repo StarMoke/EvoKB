@@ -35,6 +35,8 @@ class AskResponse(BaseModel):
     answer_status: str = "full"
     # 检索置信度低于配置里的阈值。只用来给前端提示，不参与缺口判定（相似度区分不开缺口，见 Day 5/7）
     low_confidence: bool = False
+    # 本条问答记录的 id（Day 14 纠正接口 /api/ask/{record_id}/correct 用）
+    record_id: str
 
 
 @router.post("/ask", response_model=AskResponse)
@@ -50,4 +52,5 @@ def ask(req: AskRequest):
         is_gap=result["is_gap"],
         answer_status=result["answer_status"],
         low_confidence=result["confidence"] < settings.low_confidence_threshold,
+        record_id=result["record_id"],
     )

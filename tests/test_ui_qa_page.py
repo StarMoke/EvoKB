@@ -29,6 +29,7 @@ def make_result(**over):
             "snippet": "一线城市（北上广深）员工级 500 元/晚", "source": "document",
         }],
         "confidence": 71, "is_gap": False, "answer_status": "full", "low_confidence": False,
+        "record_id": "r-1",
     }
     base.update(over)
     return base
@@ -38,7 +39,7 @@ def make_result(**over):
 def backend(monkeypatch):
     """假后端：记录 ask 的调用，返回值可以按用例替换"""
     state = {"kbs": KBS, "result": make_result(), "ask_calls": [], "ask_error": None,
-             "list_error": None}
+             "list_error": None, "correct_calls": []}
 
     def list_kbs(self):
         if state["list_error"]:
@@ -51,8 +52,13 @@ def backend(monkeypatch):
             raise state["ask_error"]
         return state["result"]
 
+    def submit_correction(self, record_id, correct_answer):
+        state["correct_calls"].append((record_id, correct_answer))
+        return {"experience_id": "e1", "created": True}
+
     monkeypatch.setattr(EvoKBClient, "list_kbs", list_kbs)
     monkeypatch.setattr(EvoKBClient, "ask", ask)
+    monkeypatch.setattr(EvoKBClient, "submit_correction", submit_correction)
     monkeypatch.delenv("EVOKB_API_URL", raising=False)
     return state
 
@@ -209,16 +215,30 @@ def test_no_knowledge_bases_shows_a_hint(backend):
     assert len(at.chat_input) == 0
 
 
-# ---------- 「答错了」占位按钮 / 清空 ----------
+# ---------- 「答错了」接线 / 清空 ----------
 
 
-def test_wrong_answer_button_is_an_honest_placeholder(backend):
+def test_wrong_answer_button_opens_correction_form(backend):
     at = ask(run_page(), "q")
     at.button(key="wrong_0").click().run()
     assert not at.exception
-    assert any("还没接入" in i.value and "不会被保存" in i.value for i in at.info)
+    # 点「答错了」后出现纠正输入框（不再是占位提示）
+    assert at.text_input(key="correct_input_0")
     assert len(backend["ask_calls"]) == 1  # 点按钮不会重新提问
     assert len(at.chat_message) == 2  # 对话还在
+
+
+def test_submit_correction_calls_backend_and_shows_confirmation(backend):
+    at = ask(run_page(), "q")
+    at.button(key="wrong_0").click().run()
+    at.text_input(key="correct_input_0").set_value("一线城市住宿是 600 元")
+    # form 里的提交按钮：AppTest 按 label 触发
+    submit = [b for b in at.button if b.label == "提交纠正"]
+    assert submit, "应有提交纠正按钮"
+    submit[0].click().run()
+    assert not at.exception
+    assert backend["correct_calls"] == [("r-1", "一线城市住宿是 600 元")]
+    assert any("已提交" in s.value for s in at.success)
 
 
 def test_clear_button_empties_the_conversation(backend):

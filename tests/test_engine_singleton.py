@@ -130,7 +130,7 @@ class FakeEngine:
     def ask(self, kb_id, question, top_k=5):
         self.calls += 1
         return {"answer": "500 元 [1]", "citations": [], "confidence": 71,
-                "is_gap": False, "answer_status": "full"}
+                "is_gap": False, "answer_status": "full", "record_id": "r-1"}
 
 
 def test_ask_route_reuses_one_engine_across_requests(monkeypatch):

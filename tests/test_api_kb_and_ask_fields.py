@@ -66,7 +66,7 @@ class FakeEngine:
 
     def ask(self, kb_id, question, top_k=5):
         return {"answer": "x", "citations": [], "confidence": self.confidence,
-                "is_gap": False, "answer_status": "full"}
+                "is_gap": False, "answer_status": "full", "record_id": "r-1"}
 
 
 @pytest.mark.parametrize(

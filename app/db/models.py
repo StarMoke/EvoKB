@@ -131,6 +131,8 @@ class Experience(Base):
     id = Column(String, primary_key=True)
     kb_id = Column(String, ForeignKey("knowledge_bases.id"), nullable=False)
     gap_id = Column(String, ForeignKey("knowledge_gaps.id"))
+    # 幂等：同一问答只能生成一条 correction 候选（Day 14 加；manual 来源为 NULL）
+    qa_record_id = Column(String, ForeignKey("qa_records.id"))
     title = Column(String(500))
     content = Column(Text, nullable=False)
     source = Column(String(50))  # correction / manual
@@ -153,6 +155,7 @@ class Experience(Base):
     __table_args__ = (
         Index("idx_exp_kb_status", "kb_id", "status"),
         Index("idx_exp_prereview", "pre_review_status"),
+        Index("idx_exp_qa_record", "qa_record_id"),
     )
 
 
