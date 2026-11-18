@@ -157,7 +157,12 @@ def transition(
         else:
             db.flush()
     except Exception:
-        # 任何一步失败都整体回滚：状态不允许改了一半而日志没写（或反过来）
+        # 任何一步失败都整体回滚：状态不允许改了一半而日志没写（或反过来）。
+        #
+        # 注意：这里是 `db.rollback()`，会回滚**调用方的整个事务**。
+        # 若调用方在同一事务里已经 add 了别的东西（如 Day 26 的 injection_tasks），
+        # 它们也会被一起回滚。多数情况下这正是想要的（要么都成功要么都不做），
+        # 但调用方必须知道这一点：不要在 transition 之后再「只回滚状态」。
         db.rollback()
         raise
 

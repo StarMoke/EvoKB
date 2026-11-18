@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api.correct import router as correct_router
+from app.api.experiences import router as experiences_router
 from app.api.gaps import router as gaps_router
 from app.api.kb import router as kb_router
 from app.api.qa import router as qa_router
@@ -36,6 +37,7 @@ app.include_router(kb_router)
 app.include_router(qa_router)
 app.include_router(gaps_router)
 app.include_router(correct_router)
+app.include_router(experiences_router)
 
 
 @app.get("/api/health")

@@ -21,6 +21,7 @@ from sqlalchemy.orm import sessionmaker
 from app.api import correct as correct_module
 from app.db.models import Base, Experience, KnowledgeGap, QARecord
 from app.experiences.extract import CorrectionCandidate
+from app.graphs import candidate_graph
 from app.main import app
 
 client = TestClient(app)
@@ -85,8 +86,8 @@ def _mock_extract(monkeypatch, candidate=None, error=None):
             return candidate
         return default_candidate()
 
-    monkeypatch.setattr(correct_module, "extract_candidate", fake_extract)
-    monkeypatch.setattr(correct_module, "get_llm", lambda: "fake-llm")
+    # Day 17：提取逻辑搬进了图 2，缝也随之移动（断言未改）
+    monkeypatch.setattr(candidate_graph, "extract_with_llm", fake_extract)
 
 
 def default_candidate(content="一线城市 600 元"):
@@ -135,7 +136,7 @@ def test_correction_creates_candidate_with_full_related_chunks(db, monkeypatch):
     finally:
         db2.close()
     assert exp.source == "correction"
-    assert exp.relation is None  # Day 14 不填 relation
+    assert exp.relation == "new"  # Day 17 起由比对填写；库里还没有 verified 经验 → new
     assert json.loads(exp.related_chunks) == ["c1", "c2", "c3"]
     assert exp.qa_record_id == rid
 
@@ -225,8 +226,7 @@ def test_placeholder_content_counts_as_nothing_extractable(db, monkeypatch):
 
 def test_extraction_returning_none_returns_500(db, monkeypatch):
     _mock_extract(monkeypatch, candidate=None)
-    monkeypatch.setattr(correct_module, "extract_candidate",
-                        lambda *a, **k: None)
+    monkeypatch.setattr(candidate_graph, "extract_with_llm", lambda *a, **k: None)
     rid = _add_qa(db, "kb1")
     resp = client.post(f"/api/ask/{rid}/correct", json={"correct_answer": "x"})
     assert resp.status_code == 500

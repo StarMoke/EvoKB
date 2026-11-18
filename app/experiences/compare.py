@@ -147,6 +147,24 @@ def _resolve_llm(llm):
     return llm
 
 
+def verified_experiences(db, kb_id: str) -> List[Experience]:
+    """用**调用方传入的 session** 取本库已验证经验（不关闭 session）。
+
+    图和接口都可能有自己的事务，所以取数逻辑拆成两个：
+      - `verified_experiences(db, kb_id)`：给已有 session 的调用方（图 2）
+      - `fetch_verified(session_factory, kb_id)`：自己开关 session（脚本 / 单测）
+    两者语义必须一致：只取本库、只取 verified。
+    """
+    return (
+        db.query(Experience)
+        .filter(
+            Experience.kb_id == kb_id,
+            Experience.status == ExperienceStatus.VERIFIED.value,
+        )
+        .all()
+    )
+
+
 def fetch_verified(session_factory, kb_id: str) -> List[Experience]:
     """取同一知识库下 status=verified 的经验（候选 / 驳回 / 过时都不参与比对）。"""
     if session_factory is None:
@@ -155,14 +173,7 @@ def fetch_verified(session_factory, kb_id: str) -> List[Experience]:
         session_factory = SessionLocal
     db = session_factory()
     try:
-        return (
-            db.query(Experience)
-            .filter(
-                Experience.kb_id == kb_id,
-                Experience.status == ExperienceStatus.VERIFIED.value,
-            )
-            .all()
-        )
+        return verified_experiences(db, kb_id)
     finally:
         db.close()
 
