@@ -34,6 +34,8 @@ with st.sidebar:
     top_k = st.slider("检索片段数 top_k", min_value=1, max_value=10, value=5, key="top_k")
     if st.button("清空对话", key="clear"):
         st.session_state.history = []
+        # 纠正面板的展开状态按对话序号做 key，不跟着清掉会错位到下一轮
+        st.session_state.pop("correcting_for", None)
 
 client = EvoKBClient(api_url)
 
@@ -88,10 +90,19 @@ def render_turn(idx: int, turn: dict) -> None:
                     st.warning("纠正内容不能为空")  # 前端也拦空串
                 else:
                     try:
-                        client.submit_correction(
+                        resp = client.submit_correction(
                             turn["result"]["record_id"], correct_answer
                         )
-                        st.success("已提交，待审核")  # 明确反馈，不静默
+                        if resp.get("created", True):
+                            st.success("已提交，待审核")
+                        else:
+                            # 幂等命中：这条回答已经有一条进行中的纠正，不重复提交
+                            label = {"candidate": "待审核", "verified": "已通过"}.get(
+                                resp.get("status"), resp.get("status", "")
+                            )
+                            st.info(
+                                f"这条回答已经有一条纠正（状态：{label}），没有重复提交"
+                            )
                         st.session_state["correcting_for"][idx]["show"] = False
                     except ApiError as e:
                         st.error(str(e))

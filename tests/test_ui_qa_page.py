@@ -39,7 +39,9 @@ def make_result(**over):
 def backend(monkeypatch):
     """假后端：记录 ask 的调用，返回值可以按用例替换"""
     state = {"kbs": KBS, "result": make_result(), "ask_calls": [], "ask_error": None,
-             "list_error": None, "correct_calls": []}
+             "list_error": None, "correct_calls": [], "correct_error": None,
+             "correct_result": {"experience_id": "e1", "created": True,
+                                "status": "candidate"}}
 
     def list_kbs(self):
         if state["list_error"]:
@@ -54,7 +56,9 @@ def backend(monkeypatch):
 
     def submit_correction(self, record_id, correct_answer):
         state["correct_calls"].append((record_id, correct_answer))
-        return {"experience_id": "e1", "created": True}
+        if state["correct_error"]:
+            raise state["correct_error"]
+        return state["correct_result"]
 
     monkeypatch.setattr(EvoKBClient, "list_kbs", list_kbs)
     monkeypatch.setattr(EvoKBClient, "ask", ask)
@@ -239,6 +243,44 @@ def test_submit_correction_calls_backend_and_shows_confirmation(backend):
     assert not at.exception
     assert backend["correct_calls"] == [("r-1", "一线城市住宿是 600 元")]
     assert any("已提交" in s.value for s in at.success)
+
+
+def test_idempotent_submission_shows_info_not_success(backend):
+    """后端说已有在进行中的纠正（created=False）→ 提示而不谎称「已提交」。"""
+    backend["correct_result"] = {"experience_id": "e1", "created": False,
+                                "status": "verified"}
+    at = ask(run_page(), "q")
+    at.button(key="wrong_0").click().run()
+    at.text_input(key="correct_input_0").set_value("再来一次")
+    [b for b in at.button if b.label == "提交纠正"][0].click().run()
+
+    assert not at.exception
+    assert not at.success
+    infos = [i.value for i in at.info]
+    assert any("已经有一条纠正" in t and "已通过" in t for t in infos)
+
+
+def test_unprocessable_correction_shows_error_from_backend(backend):
+    backend["correct_error"] = ApiError("后端返回 422：纠正中没有可提取的明确事实")
+    at = ask(run_page(), "q")
+    at.button(key="wrong_0").click().run()
+    at.text_input(key="correct_input_0").set_value("不对")
+    [b for b in at.button if b.label == "提交纠正"][0].click().run()
+
+    assert not at.exception
+    assert any("没有可提取的明确事实" in e.value for e in at.error)
+
+
+def test_clear_discards_open_correction_form(backend):
+    """清空对话后，上一轮的纠正面板不该残留到新对话里。"""
+    at = ask(run_page(), "q")
+    at.button(key="wrong_0").click().run()
+    assert [t for t in at.text_input if t.key == "correct_input_0"]
+
+    at.sidebar.button(key="clear").click().run()
+    ask(at, "新问题")
+
+    assert not [t for t in at.text_input if t.key == "correct_input_0"]
 
 
 def test_clear_button_empties_the_conversation(backend):

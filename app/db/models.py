@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import Column, Float, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import Column, Float, ForeignKey, Index, Integer, String, Text, text
 from sqlalchemy.orm import declarative_base, relationship
 
 from app.db.enums import ChunkStatus, DocumentStatus
@@ -131,7 +131,8 @@ class Experience(Base):
     id = Column(String, primary_key=True)
     kb_id = Column(String, ForeignKey("knowledge_bases.id"), nullable=False)
     gap_id = Column(String, ForeignKey("knowledge_gaps.id"))
-    # 幂等：同一问答只能生成一条 correction 候选（Day 14 加；manual 来源为 NULL）
+    # 同一问答同时只能有一条「进行中」的 correction 候选（部分唯一索引，见 __table_args__）；
+    # 被驳回 / 过时后可重新纠正。manual 来源为 NULL。
     qa_record_id = Column(String, ForeignKey("qa_records.id"))
     title = Column(String(500))
     content = Column(Text, nullable=False)
@@ -155,7 +156,16 @@ class Experience(Base):
     __table_args__ = (
         Index("idx_exp_kb_status", "kb_id", "status"),
         Index("idx_exp_prereview", "pre_review_status"),
-        Index("idx_exp_qa_record", "qa_record_id"),
+        # 部分唯一索引：只约束「进行中」的纠正候选，SQLite 支持 WHERE 子句的部分索引。
+        # 没有它的话，并发两个请求「先查后写」都会查不到，各写一条重复候选。
+        Index(
+            "uq_exp_qa_record_active",
+            "qa_record_id",
+            unique=True,
+            sqlite_where=text(
+                "source = 'correction' AND status IN ('candidate','verified')"
+            ),
+        ),
     )
 
 
