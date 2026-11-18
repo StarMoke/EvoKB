@@ -19,6 +19,15 @@ class ExperienceRelation(str, Enum):
     UPDATE = "update"
     CONFLICT = "conflict"
 
+class Trigger(str, Enum):
+    """状态变更的触发来源（写进 status_changes.trigger）
+
+    取值与设计文档 §5 一致。Day 26 若需要「系统自动废弃旧经验」再补 system。
+    """
+    MANUAL_REVIEW = "manual_review"      # 审核台人工通过
+    REJECT = "reject"                    # 人工驳回
+    DOCUMENT_UPDATE = "document_update"  # 文档变化触发待复核 / 过时（Day 29）
+
 class PreReviewStatus(str, Enum):
     """预审状态"""
     PASS = "pass"
