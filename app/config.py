@@ -55,6 +55,16 @@ class Settings(BaseSettings):
     dedup_tau_low: float = 0.65
     dedup_candidate_k: int = 3
 
+    # 候选 ↔ 已验证经验 的比对（Day 15）
+    # compare_tau_low 不能复用 dedup_tau_low：后者是「问题对问题」在 40 对上定的，
+    # 而这里比的是「陈述句对陈述句」，分布不同。取偏低值：
+    #   漏掉相关经验 → 误判成 new → 冲突被放过，这是最坏的错；
+    #   多送几条给 LLM 只是多花一点调用（量很小）。
+    # compare_candidate_k：送 LLM 的候选条数上限。与缺口去重不同，这里**命中不停**，
+    #   全部判完再按 conflict > update > new 聚合（冲突优先暴露给人工）。
+    compare_tau_low: float = 0.5
+    compare_candidate_k: int = 3
+
     # 存储位置：默认都在项目根目录下。
     # 做独立实验 / 测试时用环境变量覆盖（DATABASE_URL / CHROMA_PATH / UPLOAD_DIR），
     # 每组实验一套库，互不污染（设计文档 §9.7、实施计划 Day 31）。
