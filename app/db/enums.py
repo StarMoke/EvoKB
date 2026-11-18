@@ -42,7 +42,13 @@ class GapReason(str, Enum):
 
     - none：answer_status == none（资料里没有）
     - partial：answer_status == partial（只答了一部分）
-    - wrong_answer：用户点「答错了」（Day 14 接入）
+    - wrong_answer：用户点「答错了」（**推后到 Day 26 接入**）
+
+    为什么 wrong_answer 要推后：这类缺口来自一条本来被判 full 的回答，
+    Day 26 / Day 28 判缺口 resolved 的标准是「重问后答上了」——对 none / partial 没问题，
+    但对 wrong_answer 会误关：重问依然会得 full，缺口会被立刻标成已解决，
+    而答案其实还是错的。它的 resolved 判据必须是「重问后答案体现了纠正内容且引用对应经验」，
+    这条规则要在 Day 26 设计，不能复用「答上了」。
 
     注意：不再有 low_confidence——confidence 不参与缺口判定，只做告警（ADR 0003）。
     """
