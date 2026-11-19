@@ -98,3 +98,31 @@ class EvoKBClient:
 
     def resolve_gap(self, cluster_id: str) -> Dict[str, Any]:
         return self._request("POST", f"/api/gaps/{cluster_id}/resolve")
+
+
+    def list_experiences(
+        self, kb_id: str, status: str = "candidate", include_blocked: bool = False,
+        limit: int = 50, offset: int = 0,
+    ) -> Dict[str, Any]:
+        return self._request("GET", "/api/experiences", params={
+            "kb_id": kb_id, "status": status,
+            "include_blocked": include_blocked, "limit": limit, "offset": offset,
+        })
+
+    def get_experience(self, experience_id: str) -> Dict[str, Any]:
+        return self._request("GET", f"/api/experiences/{experience_id}")
+
+    def approve_experience(self, experience_id: str, operator: str) -> Dict[str, Any]:
+        return self._request(
+            "POST", f"/api/experiences/{experience_id}/approve",
+            json={"operator": operator},
+        )
+
+    def reject_experience(
+        self, experience_id: str, operator: str, reason: str
+    ) -> Dict[str, Any]:
+        return self._request(
+            "POST", f"/api/experiences/{experience_id}/reject",
+            json={"operator": operator, "reason": reason},
+        )
+

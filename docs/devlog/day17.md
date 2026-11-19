@@ -143,6 +143,7 @@ uv run ruff check .                             → All checks passed!
 | 项 | 说明 |
 |---|---|
 | **manual 无去重** | 部分唯一索引只覆盖 `source='correction'`；管理员连续提交两条相同内容会各存一条。已用 `test_same_content_twice_creates_two_rows` 钉住当前行为，以后加去重会提示同步改 Day 18 预期 |
+| **manual 经验永远进不了「待复核」** | manual 路径的 `related_chunks` 是 `[]`（管理员补充没有关联问答，这是对的）。但 Day 29 的过时判断**只靠 `related_chunks` 命中经验**，所以管理员补充的经验不会因为文档更新而被标 `needs_review`。属设计上的限制；若要覆盖，得让管理员补充时手选关联文档片段（不在 MVP 范围） |
 | compare 线上几乎总返回 `new` | 库里的 verified 经验要 Day 26 回灌才有；联调想看冲突，得手工插一条 verified（**用 `transition()` 改状态**，不要直接改库，否则 `status_changes` 缺一行） |
 | DB session 在 LLM 调用期间被持有 | Day 14 的 D-1，Day 28 改异步时一并处理 |
 | `pre_review` 是占位 | Day 25 替换，届时 evidence 只加键不改键 |

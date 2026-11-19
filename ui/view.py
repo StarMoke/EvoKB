@@ -59,3 +59,28 @@ def reason_distribution_label(distribution: Dict[str, int]) -> str:
 
 def gap_status_label(status: str) -> str:
     return "✅ 已解决" if status == "resolved" else "🕳 待解决"
+
+# 候选关系 → (显示文字, 颜色)。relation 为 None 表示比对失败或未比对，必须显示成「待人工判断」
+RELATION_VIEW = {
+    "new": ("🆕 新增知识", "green"),
+    "update": ("♻️ 更新（补充或重复）", "blue"),
+    "conflict": ("⚠️ 与旧经验冲突（需裁决）", "red"),
+}
+
+PRE_REVIEW_VIEW = {
+    "pass": ("预审：通过", "green"),
+    "flag": ("预审：可疑（请重点核对）", "orange"),
+    "block": ("预审：已拦截（默认隐藏）", "red"),
+}
+
+def relation_markdown(relation: str) -> str:
+    """relation 为 None 时不能显示成空白——审核人需要知道「系统没比过」。"""
+    label, color = RELATION_VIEW.get(relation, ("❓ 待人工判断（未完成比对）", "gray"))
+    return f":{color}[{label}]"
+
+def pre_review_markdown(status: str) -> str:
+    label, color = PRE_REVIEW_VIEW.get(status, (f"预审：{status or '未预审'}", "gray"))
+    return f":{color}[{label}]"
+
+def chunk_missing_label(chunk_id: str) -> str:
+    return f"该片段已不存在（{chunk_id}），可能因文档重新入库而失效"

@@ -1,27 +1,45 @@
-"""经验接口（Day 17 起）：管理员补充候选。
+"""经验接口（Day 17 起）：管理员补充候选 + 候选列表。
 
-`POST /api/experiences` 走**同一张图 2**（`source=manual`），与用户纠正共享
-比对、预审占位、落库的全部逻辑；区别只在 extract 节点：管理员给的是结构化内容，
-直接透传、不调 LLM。
+- `POST /api/experiences`：管理员补充，走**同一张图 2**（`source=manual`）。
+  与用户纠正共享比对、预审占位、落库逻辑，区别只在 extract 节点：
+  管理员给的是结构化内容，直接透传、不调 LLM。
+- `GET /api/experiences`：候选列表（Day 18 审核台的数据源），只返回摘要。
 
-审核接口（`approve` / `reject`）是 Day 18，trace 是 Day 19，本文件暂不提供。
+审核动作（approve / reject）与详情（审核包）是 Day 18 的后半部分；trace 是 Day 19。
 """
+
+import json
+from typing import List, Optional
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from app.api.correct import CorrectResponse, run_graph_or_raise, serialize_candidate
-from app.db.models import Experience, KnowledgeBase
+from app.db.enums import ExperienceStatus, Trigger
+from app.db.models import Chunk, Document, Experience, KnowledgeBase, QARecord
 from app.db.session import SessionLocal
+from app.experiences.lifecycle import (
+    ExperienceNotFound,
+    IllegalTransition,
+    transition,
+)
 
 router = APIRouter(prefix="/api", tags=["experiences"])
+
+# 预审结果的展示优先级。block 排最后不是笔误：
+# block 已被自动拦截（默认不显示），展开时也不急；flag 是「可能有问题但没拦」，最需要人先看。
+PRE_REVIEW_RANK = {"flag": 0, "pass": 1, "block": 2}
+_UNKNOWN_RANK = 9
+
+
+# ---------------------------------------------------------------- 管理员补充
 
 
 class ManualCandidateRequest(BaseModel):
     kb_id: str
     title: str
     content: str
-    scope: str = "全员"        # 没填就是全员（与提取 prompt 的默认保持一致）
+    scope: str = "全员"          # 没填就是全员（与提取 prompt 的默认保持一致）
     submitted_by: str = "admin"  # 暂无用户体系（非目标），先代填，写进 evidence
 
 
@@ -41,9 +59,7 @@ def create_manual_candidate(req: ManualCandidateRequest):
 
     db = SessionLocal()
     try:
-        exists = (
-            db.query(KnowledgeBase).filter(KnowledgeBase.id == req.kb_id).first()
-        )
+        exists = db.query(KnowledgeBase).filter(KnowledgeBase.id == req.kb_id).first()
         if exists is None:
             raise HTTPException(status_code=404, detail="没有找到这个知识库")
     finally:
@@ -64,3 +80,471 @@ def create_manual_candidate(req: ManualCandidateRequest):
         return serialize_candidate(exp, state.get("created", True))
     finally:
         db.close()
+
+
+# ---------------------------------------------------------------- 候选列表
+
+
+class CandidateItem(BaseModel):
+    experience_id: str
+    title: str
+    content: str
+    scope: str
+    source: str
+    status: str
+    relation: Optional[str] = None
+    pre_review_status: Optional[str] = None
+    pre_review_reason: Optional[str] = None
+    gap_id: Optional[str] = None
+    qa_record_id: Optional[str] = None
+    question: str = ""          # 原问题；manual 路径没有，返回空串
+    user_input: str = ""        # 用户纠正 / 管理员补充原文
+    submitted_by: str = ""
+    needs_review: bool = False
+    confidence: Optional[float] = None
+    created_at: Optional[str] = None
+
+
+class CandidateListResponse(BaseModel):
+    items: List[CandidateItem]
+    total: int
+    limit: int
+    offset: int
+
+
+def _parse_evidence(evidence_json: Optional[str]) -> dict:
+    """把 evidence 解析成 dict。坏 JSON / 非 dict 一律返回空 dict，不让接口 500。"""
+    try:
+        data = json.loads(evidence_json or "{}")
+    except (json.JSONDecodeError, AttributeError, TypeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _evidence_fields(evidence_json: Optional[str]) -> tuple:
+    """从 evidence 取 user_input / submitted_by。坏 JSON 不能把列表打成 500。"""
+    data = _parse_evidence(evidence_json)
+    user_input = data.get("user_input")
+    submitted_by = data.get("submitted_by")
+    return (
+        user_input if isinstance(user_input, str) else "",
+        submitted_by if isinstance(submitted_by, str) else "",
+    )
+
+
+def _confidence_sort_value(confidence: Optional[float]) -> tuple:
+    """置信度降序，NULL 排最后。
+
+    None 既不能参与取负，也不能和数字比大小，所以做成两段式：
+    先按「是不是 NULL」分组（NULL 组排在后面），组内再按降序。
+    """
+    if confidence is None:
+        return (1, 0.0)
+    return (0, -confidence)
+
+
+@router.get("/experiences", response_model=CandidateListResponse)
+def list_experiences(
+    kb_id: str,
+    status: str = "candidate",
+    include_blocked: bool = False,
+    limit: int = 50,
+    offset: int = 0,
+):
+    """候选列表（审核台数据源）。
+
+    排序：pre_review_status 优先级 → confidence 降序（NULL 最后）
+          → created_at 升序 → id 升序。
+    后两级不是装饰：只按前两级排时，同分记录顺序不定，页面每次刷新都会跳（Day 13 踩过）。
+
+    `include_blocked=False`（默认）：预审判为 block 的候选不返回。
+    Day 25 的「block 默认隐藏」要求现在就在接口层落地，届时不用再改契约。
+    """
+    try:
+        status_value = ExperienceStatus(status).value
+    except ValueError:
+        raise HTTPException(
+            status_code=400, detail=f"未知的经验状态：{status}"
+        ) from None
+
+    if limit <= 0 or limit > 200:
+        raise HTTPException(status_code=400, detail="limit 应在 1–200 之间")
+    if offset < 0:
+        raise HTTPException(status_code=400, detail="offset 不能为负")
+
+    db = SessionLocal()
+    try:
+        rows = (
+            db.query(Experience)
+            .filter(Experience.kb_id == kb_id, Experience.status == status_value)
+            .all()
+        )
+
+        # 原问题批量取，避免 N+1（一页 50 条会变成 51 次查询）
+        qa_ids = [r.qa_record_id for r in rows if r.qa_record_id]
+        questions = {}
+        if qa_ids:
+            for qa_id, question in (
+                db.query(QARecord.id, QARecord.question)
+                .filter(QARecord.id.in_(qa_ids))
+                .all()
+            ):
+                questions[qa_id] = question
+    finally:
+        db.close()
+
+    if not include_blocked:
+        rows = [r for r in rows if r.pre_review_status != "block"]
+
+    def sort_key(row):
+        return (
+            PRE_REVIEW_RANK.get(row.pre_review_status, _UNKNOWN_RANK),
+            _confidence_sort_value(row.confidence),
+            row.created_at or "",
+            row.id,
+        )
+
+    rows.sort(key=sort_key)
+    total = len(rows)                     # 过滤 block + 排序之后才是真实总数
+    page = rows[offset: offset + limit]
+
+    items = []
+    for row in page:
+        user_input, submitted_by = _evidence_fields(row.evidence)
+        items.append(CandidateItem(
+            experience_id=row.id,
+            title=row.title or "",
+            content=row.content or "",
+            scope=row.scope or "",
+            source=row.source or "",
+            status=row.status or "",
+            relation=row.relation,
+            pre_review_status=row.pre_review_status,
+            pre_review_reason=row.pre_review_reason,
+            gap_id=row.gap_id,
+            qa_record_id=row.qa_record_id,
+            question=questions.get(row.qa_record_id, ""),
+            user_input=user_input,
+            submitted_by=submitted_by,
+            needs_review=bool(row.needs_review),
+            confidence=row.confidence,
+            created_at=row.created_at,
+        ))
+
+    return CandidateListResponse(items=items, total=total, limit=limit, offset=offset)
+
+
+# ---------------------------------------------------------------- 审核包（详情）
+
+
+class ChunkRef(BaseModel):
+    chunk_id: str
+    doc_name: str = ""
+    header_path: str = ""
+    content: str = ""
+    missing: bool = False   # 语料做过 drop_dup_docs / reingest，旧 chunk id 可能悬空
+
+
+class TargetExperienceRef(BaseModel):
+    experience_id: str
+    title: str = ""
+    scope: str = ""
+    content: str = ""
+    status: str = ""
+    missing: bool = False
+
+
+class CompareMatch(BaseModel):
+    experience_id: str = ""
+    similarity: Optional[float] = None
+    relation: Optional[str] = None
+    same_item: Optional[bool] = None
+    content_relation: Optional[str] = None
+    reason: str = ""
+
+
+class CompareInfo(BaseModel):
+    compare_version: Optional[str] = None
+    similarity: Optional[float] = None
+    reason: str = ""
+    compare_failed: bool = False
+    matches: List[CompareMatch] = []
+    # 便于 UI 标红：部分失败时已判出的冲突不能丢（否则会当成「可以放心通过」）
+    has_conflict: bool = False
+
+
+class ReviewPacket(BaseModel):
+    experience_id: str
+    title: str = ""
+    content: str = ""
+    scope: str = ""
+    source: str = ""
+    status: str = ""
+    relation: Optional[str] = None
+    needs_review: bool = False
+    confidence: Optional[float] = None
+    pre_review_status: Optional[str] = None
+    pre_review_reason: Optional[str] = None
+    gap_id: Optional[str] = None
+    qa_record_id: Optional[str] = None
+    question: Optional[str] = None       # manual 路径为 None（没有对应问答）
+    answer: Optional[str] = None
+    user_input: Optional[str] = None     # 用户纠正 / 管理员补充原文
+    submitted_by: Optional[str] = None
+    extract_version: Optional[str] = None
+    quotes: List[str] = []
+    related_chunks: List[ChunkRef] = []
+    target_experience: Optional[TargetExperienceRef] = None
+    compare: Optional[CompareInfo] = None
+    created_at: Optional[str] = None
+    verified_by: Optional[str] = None
+    verified_at: Optional[str] = None
+    reject_reason: Optional[str] = None
+    deprecated_at: Optional[str] = None
+
+
+def _related_chunk_ids(exp: Experience) -> List[str]:
+    """从 exp.related_chunks 里取 chunk id（已是 JSON 数组字符串）。"""
+    try:
+        data = json.loads(exp.related_chunks or "[]")
+    except (json.JSONDecodeError, TypeError):
+        return []
+    if not isinstance(data, list):
+        return []
+    return [item for item in data if isinstance(item, str)]
+
+
+def build_review_packet(db, exp: Experience) -> ReviewPacket:
+    """组装「审核包」：候选 + 原问题/回答 + 用户原文 + 关联片段原文 + 旧经验 + 比对详情。
+
+    Day 19 的 trace 直接复用它（trace = 审核包 + status_changes 时间线）。
+    原则：任何一条关联数据缺失都只标 missing，不让整个请求失败。
+    """
+    evidence = _parse_evidence(exp.evidence)
+
+    # ---- 原问题 / 原回答（manual 路径没有）----
+    question = answer = None
+    if exp.qa_record_id:
+        qa = db.query(QARecord).filter(QARecord.id == exp.qa_record_id).first()
+        if qa is not None:
+            question, answer = qa.question, qa.answer
+
+    # ---- 关联片段：id → 原文；悬空 id 标 missing ----
+    chunk_ids = _related_chunk_ids(exp)
+    related_chunks: List[ChunkRef] = []
+    if chunk_ids:
+        found = {
+            chunk.id: chunk
+            for chunk in db.query(Chunk).filter(Chunk.id.in_(chunk_ids)).all()
+        }
+        doc_ids = {c.document_id for c in found.values() if c.document_id}
+        doc_names = {}
+        if doc_ids:
+            for doc_id, name in (
+                db.query(Document.id, Document.name)
+                .filter(Document.id.in_(doc_ids))
+                .all()
+            ):
+                doc_names[doc_id] = name
+        for chunk_id in chunk_ids:
+            chunk = found.get(chunk_id)
+            if chunk is None:
+                related_chunks.append(ChunkRef(chunk_id=chunk_id, missing=True))
+            else:
+                related_chunks.append(ChunkRef(
+                    chunk_id=chunk.id,
+                    doc_name=doc_names.get(chunk.document_id, ""),
+                    header_path=chunk.header_path or "",
+                    content=chunk.content or "",
+                ))
+
+    # ---- 被比对的旧经验 ----
+    target = None
+    if exp.target_experience_id:
+        old = (
+            db.query(Experience)
+            .filter(Experience.id == exp.target_experience_id)
+            .first()
+        )
+        if old is None:
+            target = TargetExperienceRef(
+                experience_id=exp.target_experience_id, missing=True
+            )
+        else:
+            target = TargetExperienceRef(
+                experience_id=old.id,
+                title=old.title or "",
+                scope=old.scope or "",
+                content=old.content or "",
+                status=old.status or "",
+            )
+
+    # ---- 比对详情 ----
+    compare = None
+    raw_compare = evidence.get("compare")
+    if isinstance(raw_compare, dict):
+        matches: List[CompareMatch] = []
+        for item in raw_compare.get("matches") or []:
+            if not isinstance(item, dict):
+                continue
+            matches.append(CompareMatch(
+                experience_id=item.get("experience_id") or "",
+                similarity=item.get("similarity"),
+                relation=item.get("relation"),
+                same_item=item.get("same_item"),
+                content_relation=item.get("content_relation"),
+                reason=item.get("reason") or "",
+            ))
+        compare = CompareInfo(
+            compare_version=raw_compare.get("compare_version"),
+            similarity=raw_compare.get("similarity"),
+            reason=raw_compare.get("reason") or "",
+            compare_failed=bool(raw_compare.get("compare_failed")),
+            matches=matches,
+            has_conflict=any(m.relation == "conflict" for m in matches),
+        )
+
+    user_input = evidence.get("user_input")
+    submitted_by = evidence.get("submitted_by")
+    quotes = evidence.get("quotes")
+    extract_version = evidence.get("extract_version")
+
+    return ReviewPacket(
+        experience_id=exp.id,
+        title=exp.title or "",
+        content=exp.content or "",
+        scope=exp.scope or "",
+        source=exp.source or "",
+        status=exp.status or "",
+        relation=exp.relation,
+        needs_review=bool(exp.needs_review),
+        confidence=exp.confidence,
+        pre_review_status=exp.pre_review_status,
+        pre_review_reason=exp.pre_review_reason,
+        gap_id=exp.gap_id,
+        qa_record_id=exp.qa_record_id,
+        question=question,
+        answer=answer,
+        user_input=user_input if isinstance(user_input, str) else None,
+        submitted_by=submitted_by if isinstance(submitted_by, str) else None,
+        extract_version=extract_version if isinstance(extract_version, str) else None,
+        quotes=[q for q in (quotes or []) if isinstance(q, str)]
+        if isinstance(quotes, list) else [],
+        related_chunks=related_chunks,
+        target_experience=target,
+        compare=compare,
+        created_at=exp.created_at,
+        verified_by=exp.verified_by,
+        verified_at=exp.verified_at,
+        reject_reason=exp.reject_reason,
+        deprecated_at=exp.deprecated_at,
+    )
+
+
+@router.get("/experiences/{experience_id}", response_model=ReviewPacket)
+def get_experience(experience_id: str):
+    """审核包：审核台点开一条候选后需要的全部证据。"""
+    db = SessionLocal()
+    try:
+        exp = db.query(Experience).filter(Experience.id == experience_id).first()
+        if exp is None:
+            raise HTTPException(
+                status_code=404, detail=f"没有找到经验条目：{experience_id}"
+            )
+        return build_review_packet(db, exp)
+    finally:
+        db.close()
+
+
+# ---------------------------------------------------------------- 审核动作（Day 18）
+
+
+class ApproveRequest(BaseModel):
+    operator: str
+
+
+class RejectRequest(BaseModel):
+    operator: str
+    reason: str
+
+
+class ReviewResponse(BaseModel):
+    experience_id: str
+    status: str
+    operator: str
+    trigger: str
+    reject_reason: Optional[str] = None
+
+
+def _require_operator(operator: Optional[str]) -> str:
+    """审核人必填。不给默认值：否则验收时 8 条日志的 operator 全一样，等于没验证。"""
+    value = (operator or "").strip()
+    if not value:
+        raise HTTPException(status_code=400, detail="审核人不能为空")
+    return value
+
+
+def _run_transition(
+    experience_id: str,
+    to_status: ExperienceStatus,
+    trigger: Trigger,
+    operator: str,
+    reason: Optional[str] = None,
+) -> ReviewResponse:
+    """唯一的状态写入口：全部交给 Day 16 的 transition()。
+
+    **异常捕获顺序是坑**：IllegalTransition 继承自 ValueError。
+    如果先捕 ValueError 返回 400，「对已通过的经验再点通过」会被错判成参数错误，
+    而验收要求是 409（状态冲突）。所以必须是 404 → 409 → 400 这个顺序。
+    """
+    db = SessionLocal()
+    try:
+        exp = transition(
+            db, experience_id, to_status, trigger, operator, reason=reason
+        )
+        return ReviewResponse(
+            experience_id=exp.id,
+            status=exp.status,
+            operator=operator,
+            trigger=trigger.value,
+            reject_reason=exp.reject_reason,
+        )
+    except ExperienceNotFound:
+        raise HTTPException(
+            status_code=404, detail=f"没有找到经验条目：{experience_id}"
+        ) from None
+    except IllegalTransition as e:      # 含 ConcurrentModification；必须在 ValueError 之前
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    except ValueError as e:            # 参数错（空 operator、驳回缺原因等）
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    finally:
+        db.close()
+
+
+@router.post("/experiences/{experience_id}/approve", response_model=ReviewResponse)
+def approve_candidate(experience_id: str, req: ApproveRequest):
+    """人工确认 → verified（升 Verified 的唯一通道）。
+
+    不拦 relation=update / conflict：旧经验的废弃在 Day 26 回灌时处理，
+    本日允许通过，审核台上会并排展示旧经验并提示。
+    """
+    operator = _require_operator(req.operator)
+    return _run_transition(
+        experience_id, ExperienceStatus.VERIFIED, Trigger.MANUAL_REVIEW, operator
+    )
+
+
+@router.post("/experiences/{experience_id}/reject", response_model=ReviewResponse)
+def reject_candidate(experience_id: str, req: RejectRequest):
+    """人工驳回 → rejected（终态）。驳回必须填原因（Day 18 要求）。"""
+    operator = _require_operator(req.operator)
+    reason = (req.reason or "").strip()
+    if not reason:
+        raise HTTPException(status_code=400, detail="驳回必须填写原因")
+    return _run_transition(
+        experience_id,
+        ExperienceStatus.REJECTED,
+        Trigger.REJECT,
+        operator,
+        reason=reason,
+    )

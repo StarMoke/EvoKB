@@ -203,7 +203,7 @@ def build_candidate_graph(db, llm=None, embeddings=None, tau_low=None, k=None):
             existing,
             embeddings=embeddings,
             # 传原值（可能是 None）：compare_against 自己惰性解析，
-            # 库\u91cc没有已验证经验时连 LLM 都不构造
+            # 库里没有已验证经验时连 LLM 都不构造
             llm=llm,
             tau_low=tau_low,
             k=k,

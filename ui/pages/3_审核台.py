@@ -1,0 +1,190 @@
+"""审核台：候选知识的人工确认（Day 18）。
+
+只通过 HTTP 调后端（ui/client.py），不 import 后端代码。
+通过是**不可撤销**的（verified 只能再转 deprecated），所以加了一步勾选确认。
+"""
+
+import sys
+from pathlib import Path
+
+_ROOT = Path(__file__).resolve().parents[2]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+
+import streamlit as st  # noqa: E402
+
+from ui.client import ApiError, EvoKBClient, default_api_url  # noqa: E402
+from ui.view import (  # noqa: E402
+    chunk_missing_label,
+    pre_review_markdown,
+    relation_markdown,
+    to_markdown,
+)
+
+st.set_page_config(page_title="审核台 · EvoKB", page_icon="⚖️")
+st.title("⚖️ 候选知识审核台")
+
+# 一次性提示（flash）：审核动作后要 st.rerun() 刷新列表，而 rerun 会把
+# st.success / st.warning 刚画的东西冲掉。所以先存进 session_state，下一次渲染再显示。
+_flash = st.session_state.pop("review_flash", None)
+if _flash:
+    _kind, _message = _flash
+    {"success": st.success, "warning": st.warning, "error": st.error}[_kind](_message)
+
+with st.sidebar:
+    api_url = st.text_input("后端地址", value=default_api_url(), key="api_url")
+    operator = st.text_input(
+        "审核人", key="operator", placeholder="必填，会写进状态变更记录"
+    )
+    include_blocked = st.checkbox(
+        "显示被预审拦截的（block）", value=False, key="include_blocked"
+    )
+    limit = st.slider("每页候选数", min_value=1, max_value=200, value=50, key="limit")
+
+client = EvoKBClient(api_url)
+operator_ready = bool(operator.strip())
+if not operator_ready:
+    st.warning("请先在左侧填写「审核人」，填写后才能通过或驳回。")
+
+try:
+    kbs = client.list_kbs()
+except ApiError as e:
+    st.error(str(e))
+    st.stop()
+
+if not kbs:
+    st.info("后端里还没有知识库。")
+    st.stop()
+
+kb_labels = {kb["kb_id"]: f"{kb['name']}（{kb['document_count']} 份文档）" for kb in kbs}
+kb_id = st.sidebar.selectbox("知识库", list(kb_labels), format_func=kb_labels.get, key="kb")
+
+try:
+    listing = client.list_experiences(
+        kb_id, include_blocked=include_blocked, limit=limit
+    )
+except ApiError as e:
+    st.error(str(e))
+    st.stop()
+
+items = listing["items"]
+st.caption(f"共 {listing['total']} 条待审候选（block 默认隐藏）")
+
+if not items:
+    st.info("没有待审候选。")
+    st.stop()
+
+options = {
+    item["experience_id"]: f"{item['title'] or '（无标题）'} — {item['relation'] or '待判断'}"
+    for item in items
+}
+selected = st.selectbox("选择候选", list(options), format_func=options.get, key="selected")
+
+try:
+    packet = client.get_experience(selected)
+except ApiError as e:
+    st.error(str(e))
+    st.stop()
+
+def render_packet(packet: dict) -> None:
+    st.subheader(packet["title"] or "（无标题）")
+    st.markdown(
+        f"{relation_markdown(packet['relation'])}  "
+        f"{pre_review_markdown(packet['pre_review_status'])}"
+    )
+    st.markdown(to_markdown(packet["content"]))
+    st.caption(
+        f"适用范围：{packet['scope'] or '未填'}｜来源：{packet['source']}"
+        f"｜提交人：{packet['submitted_by'] or '未知'}"
+    )
+
+    if packet.get("question"):
+        st.markdown("**原问题**")
+        st.markdown(to_markdown(packet["question"]))
+    st.markdown("**用户纠正 / 管理员补充原文**")
+    st.markdown("> " + to_markdown(packet["user_input"] or "（未记录原文）"))
+
+    compare = packet.get("compare")
+    if compare:
+        if compare.get("compare_failed"):
+            st.warning(f"比对未完成：{compare.get('reason') or '未知原因'}")
+        if compare.get("has_conflict"):
+            st.error("比对过程中已判出**冲突**，请重点核对下面的旧经验原文。")
+        st.caption(
+            f"比对：相似度 {compare.get('similarity')}｜"
+            f"结论 {compare.get('reason') or '无'}"
+        )
+
+    target = packet.get("target_experience")
+    if target:
+        title = "被比对的旧经验（通过后旧经验暂不会被废弃，Day 26 处理）"
+        with st.expander(title, expanded=bool(compare and compare.get("has_conflict"))):
+            if target.get("missing"):
+                st.warning("这条旧经验已不存在")
+            else:
+                st.markdown(to_markdown(target.get("content", "")))
+                st.caption(f"状态：{target.get('status')}｜适用范围：{target.get('scope')}")
+
+    chunks = packet.get("related_chunks") or []
+    if chunks:
+        st.markdown("**关联文档片段**")
+        for chunk in chunks:
+            if chunk.get("missing"):
+                st.caption(chunk_missing_label(chunk["chunk_id"]))
+            else:
+                doc = chunk.get("doc_name") or "未知文档"
+                with st.expander(f"{doc} · {chunk.get('header_path')}"):
+                    st.markdown("> " + to_markdown(chunk.get("content", "")))
+
+render_packet(packet)
+
+st.divider()
+
+def handle_api_error(err: ApiError) -> None:
+    """409 = 这条已被处理（可能别人先点了）。提示并刷新，而不是让页面停在旧数据上。"""
+    text = str(err)
+    if "409" in text:
+        st.session_state["review_flash"] = (
+            "warning",
+            "这条候选已被处理（可能已有人通过或驳回），列表已刷新。",
+        )
+        st.rerun()
+    else:
+        st.error(text)
+
+left, right = st.columns(2)
+
+with left:
+    st.markdown("**通过 → 已验证**")
+    confirmed = st.checkbox("我已核对证据，确认通过（不可撤销）", key="confirm_approve")
+    if st.button("通过", key="approve", disabled=not (confirmed and operator_ready)):
+        # 防御：即使按钮的 disabled 被绕过，也不发请求
+        if not operator_ready:
+            st.error("请先填写审核人。")
+        elif not confirmed:
+            st.error("请先勾选确认后再通过。")
+        else:
+            try:
+                client.approve_experience(selected, operator.strip())
+                st.session_state["review_flash"] = ("success", "已通过，列表已刷新。")
+                st.rerun()
+            except ApiError as e:
+                handle_api_error(e)
+
+with right:
+    st.markdown("**驳回 → 已否决（终态）**")
+    with st.form(key="reject_form"):
+        reason = st.text_input("驳回原因（必填）", key="reject_reason")
+        submitted = st.form_submit_button("驳回")
+    if submitted:
+        if not operator_ready:
+            st.error("请先填写审核人。")
+        elif not reason.strip():
+            st.warning("驳回必须填写原因。")
+        else:
+            try:
+                client.reject_experience(selected, operator.strip(), reason.strip())
+                st.session_state["review_flash"] = ("success", "已驳回，列表已刷新。")
+                st.rerun()
+            except ApiError as e:
+                handle_api_error(e)
