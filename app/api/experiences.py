@@ -16,7 +16,15 @@ from pydantic import BaseModel
 
 from app.api.correct import CorrectResponse, run_graph_or_raise, serialize_candidate
 from app.db.enums import ExperienceStatus, Trigger
-from app.db.models import Chunk, Document, Experience, KnowledgeBase, QARecord
+from app.db.models import (
+    Chunk,
+    Document,
+    Experience,
+    KnowledgeBase,
+    KnowledgeGap,
+    QARecord,
+    StatusChange,
+)
 from app.db.session import SessionLocal
 from app.experiences.lifecycle import (
     ExperienceNotFound,
@@ -452,6 +460,92 @@ def get_experience(experience_id: str):
                 status_code=404, detail=f"没有找到经验条目：{experience_id}"
             )
         return build_review_packet(db, exp)
+    finally:
+        db.close()
+
+
+# ---------------------------------------------------------------- trace（Day 19）
+
+
+class StatusChangeRef(BaseModel):
+    from_status: Optional[str] = None
+    to_status: str
+    trigger: Optional[str] = None
+    operator: Optional[str] = None
+    created_at: Optional[str] = None
+
+
+class GapRef(BaseModel):
+    """关联的缺口（来龙去脉的一部分）。缺口被删时只标 missing。"""
+
+    gap_id: str
+    question: str = ""
+    reason: Optional[str] = None
+    status: str = ""
+    cluster_id: Optional[str] = None
+    missing: bool = False
+
+
+class TraceResponse(BaseModel):
+    """trace = 审核包 + 状态变更时间线 + 关联缺口。
+
+    只读接口：不修数据、**不补假日志**。新建的候选没有任何 status_changes，
+    timeline 就是空列表（创建时间在 packet.created_at 里）。
+    """
+
+    packet: ReviewPacket
+    timeline: List[StatusChangeRef] = []
+    gap: Optional[GapRef] = None
+
+
+@router.get("/experiences/{experience_id}/trace", response_model=TraceResponse)
+def get_experience_trace(experience_id: str):
+    """任意一条知识的来龙去脉：来源问答 + 证据 + 预审结果 + 全部状态变更。"""
+    db = SessionLocal()
+    try:
+        exp = db.query(Experience).filter(Experience.id == experience_id).first()
+        if exp is None:
+            raise HTTPException(
+                status_code=404, detail=f"没有找到经验条目：{experience_id}"
+            )
+
+        packet = build_review_packet(db, exp)
+
+        # 稳定排序：created_at 升序，同一时刻按 id（与 Day 13/18 的页面排序口径一致）
+        changes = (
+            db.query(StatusChange)
+            .filter(StatusChange.experience_id == experience_id)
+            .order_by(StatusChange.created_at.asc(), StatusChange.id.asc())
+            .all()
+        )
+        timeline = [
+            StatusChangeRef(
+                from_status=change.from_status,
+                to_status=change.to_status,
+                trigger=change.trigger,
+                operator=change.operator,
+                created_at=change.created_at,
+            )
+            for change in changes
+        ]
+
+        gap = None
+        if exp.gap_id:
+            gap_row = (
+                db.query(KnowledgeGap).filter(KnowledgeGap.id == exp.gap_id).first()
+            )
+            if gap_row is None:
+                gap = GapRef(gap_id=exp.gap_id, missing=True)
+            else:
+                gap = GapRef(
+                    gap_id=gap_row.id,
+                    question=gap_row.question or "",
+                    reason=gap_row.reason,
+                    status=gap_row.status or "",
+                    cluster_id=gap_row.cluster_id,
+                )
+
+        return TraceResponse(packet=packet, timeline=timeline, gap=gap)
     finally:
         db.close()
 
