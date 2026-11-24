@@ -1,0 +1,7 @@
+{
+  "block_on_conflict": true,
+  "potential_to": "flag",
+  "min_contradictions": 1,
+  "integrity_failure_to": "failed",
+  "repeat_to_block": true
+}
