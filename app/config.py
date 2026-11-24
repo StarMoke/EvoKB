@@ -65,6 +65,16 @@ class Settings(BaseSettings):
     compare_tau_low: float = 0.5
     compare_candidate_k: int = 3
 
+    # 冲突检测（Day 22，自动预审第一步）
+    # conflict_top_k：用候选内容对文档集合重新检索的条数。
+    #   与 /api/ask 的 top_k=5 对齐，方便对比「当时检索到的」与「现在检索到的」。
+    # conflict_max_chunks：送 LLM 的段落上限（历史 related_chunks ∪ 新检索，去重后截断）。
+    #   Day 21 的候选平均带 5 条 related_chunks，不加上限会涨到 10 段：
+    #   prompt 变长、模型更容易偷懒全标「无关」（见 ADR 0009）。
+    conflict_top_k: int = 5
+    conflict_max_chunks: int = 8
+
+
     # 存储位置：默认都在项目根目录下。
     # 做独立实验 / 测试时用环境变量覆盖（DATABASE_URL / CHROMA_PATH / UPLOAD_DIR），
     # 每组实验一套库，互不污染（设计文档 §9.7、实施计划 Day 31）。
