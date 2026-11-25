@@ -80,14 +80,34 @@ def test_pagination_bounds(db, params):
 # ---------- 排序 ----------
 
 
-def test_sort_order_is_flag_pass_block_then_unknown(db):
+def test_sort_order_is_unfinished_flag_pass_block(db):
+    """Day 25：预审未完成（NULL）排最前，它比 flag 更需要人看。"""
     add(db, "e_pass", pre_review_status="pass")
     add(db, "e_flag", pre_review_status="flag")
     add(db, "e_block", pre_review_status="block")
-    add(db, "e_unknown", pre_review_status=None)
+    add(db, "e_null", pre_review_status=None)
 
     ids = [i["experience_id"] for i in fetch(db, include_blocked=True).json()["items"]]
-    assert ids == ["e_flag", "e_pass", "e_block", "e_unknown"]
+    assert ids == ["e_null", "e_flag", "e_pass", "e_block"]
+
+
+def test_unknown_enum_value_sorts_last(db):
+    """将来新增枚举值时，不认识的排最后，不抢已有优先级。"""
+    add(db, "e_future", pre_review_status="deferred")
+    add(db, "e_pass", pre_review_status="pass")
+
+    ids = [i["experience_id"] for i in fetch(db).json()["items"]]
+    assert ids == ["e_pass", "e_future"]
+
+
+def test_failed_pre_review_is_visible_by_default(db):
+    """预审未完成不是「拦下了」：不得被 include_blocked 的过滤连带隐藏。"""
+    add(db, "e_null", pre_review_status=None)
+    add(db, "e_block", pre_review_status="block")
+
+    body = fetch(db).json()
+    assert [i["experience_id"] for i in body["items"]] == ["e_null"]
+    assert body["total"] == 1
 
 
 def test_block_is_hidden_by_default_but_total_matches_filtered_count(db):

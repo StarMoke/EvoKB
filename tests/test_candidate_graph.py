@@ -18,6 +18,34 @@ from app.db.models import Base, Experience, KnowledgeBase, StatusChange
 from app.experiences.extract import CorrectionCandidate, NothingExtractable
 from app.graphs import candidate_graph
 from app.graphs.candidate_graph import PRE_REVIEW_PLACEHOLDER, run_candidate_graph
+from app.prereview.decide import DECISION_FAILED, Decision
+from app.prereview.pipeline import build_detail
+
+
+@pytest.fixture(autouse=True)
+def stub_pre_review(monkeypatch):
+    """图层的用例不碰真预审（向量库 + LLM）。
+
+    默认桩：pass + 一份最小明细。需要 failed / 抛异常的用例用
+ `stub_pre_review.returns` 覆盖。
+    真预审的逻辑与落位由 tests/test_prereview_pipeline.py 负责。
+    """
+    calls = []
+
+    class Stub:
+        decision = Decision("pass", "未发现与文档矛盾（测试桩）")
+        error = None
+
+        def __call__(self, *args, **kwargs):
+            calls.append(kwargs)
+            if self.error is not None:
+                raise self.error
+            return self.decision, build_detail(self.decision)
+
+    stub = Stub()
+    stub.calls = calls
+    monkeypatch.setattr(candidate_graph, "run_pre_review", stub)
+    return stub
 
 
 class FakeLLM:
@@ -301,7 +329,8 @@ def test_evidence_structure(db_factory, kb_id):
 
     evidence = json.loads(saved[0].evidence)
     assert set(evidence) == {
-        "extract_version", "user_input", "quotes", "submitted_by", "compare"
+        "extract_version", "user_input", "quotes", "submitted_by", "compare",
+        "pre_review",   # Day 25：预审明细进 evidence，不新开列
     }
     assert evidence["user_input"] == "远程办公每天补贴 30 元"   # strip 后的原文
     assert evidence["submitted_by"] == "alice"
@@ -340,11 +369,11 @@ def test_related_chunks_are_stored_as_json(db_factory, kb_id):
     assert json.loads(rows(db_factory)[0].related_chunks) == ["c1", "c2"]
 
 
-# ---------- 占位预审 ----------
+# ---------- 预审节点（Day 25） ----------
 
 
-def test_pre_review_is_placeholder_pass(db_factory, kb_id):
-    """Day 25 要能分清哪些是占位值写的 —— 所以 reason 不能留空。"""
+def test_pre_review_writes_fields_and_detail(db_factory, kb_id, stub_pre_review):
+    """节点结果必须同时落到两列和 evidence.pre_review（审核台靠明细显示矛盾原文）。"""
     run_candidate_graph(
         {"source": "manual", "kb_id": kb_id,
          "manual_title": "t", "manual_content": "c"},
@@ -353,7 +382,66 @@ def test_pre_review_is_placeholder_pass(db_factory, kb_id):
     )
     saved = rows(db_factory)[0]
     assert saved.pre_review_status == "pass"
-    assert saved.pre_review_reason == PRE_REVIEW_PLACEHOLDER
+    assert saved.pre_review_reason == "未发现与文档矛盾（测试桩）"
+    # Day 17 的占位值不能再出现（新写入的必须不是它）
+    assert saved.pre_review_reason != PRE_REVIEW_PLACEHOLDER
+
+    evidence = json.loads(saved.evidence)
+    assert evidence["pre_review"]["status"] == "pass"
+    assert evidence["pre_review"]["contradicting"] == []
+    assert "policy" in evidence["pre_review"]["versions"]
+
+
+def test_pre_review_failed_lands_as_null_not_pass(db_factory, kb_id, stub_pre_review):
+    """failed → NULL + 「预审未完成」前缀。**绝不能是 pass**（变异锁）。"""
+    stub_pre_review.decision = Decision(DECISION_FAILED, "预审未完成：冲突检测调用失败")
+
+    state = run_candidate_graph(
+        {"source": "manual", "kb_id": kb_id,
+         "manual_title": "t", "manual_content": "c"},
+        session_factory=db_factory, llm=FakeLLM(correction_candidate()),
+        embeddings=FakeEmbeddings(),
+    )
+
+    assert state["created"] is True          # 预审失败不影响候选创建
+    saved = rows(db_factory)[0]
+    assert saved.pre_review_status is None
+    assert saved.pre_review_status != "pass"
+    assert saved.pre_review_reason.startswith("预审未完成")
+    assert json.loads(saved.evidence)["pre_review"]["status"] == "failed"
+
+
+def test_pre_review_exception_does_not_block_candidate(db_factory, kb_id, stub_pre_review):
+    """预审自己炸了也不能让用户这条纠正丢掉（异常隔离的双保险）。"""
+    stub_pre_review.error = RuntimeError("向量库挂了")
+
+    state = run_candidate_graph(
+        {"source": "manual", "kb_id": kb_id,
+         "manual_title": "t", "manual_content": "c"},
+        session_factory=db_factory, llm=FakeLLM(correction_candidate()),
+        embeddings=FakeEmbeddings(),
+    )
+
+    assert state["created"] is True
+    saved = rows(db_factory)[0]
+    assert saved.pre_review_status is None
+    assert "RuntimeError" in saved.pre_review_reason
+
+
+def test_pre_review_node_is_reached(db_factory, kb_id, stub_pre_review):
+    """节点必须真的被跑到，而且拿到的是提取后的 title/scope/content 与 related_chunks。"""
+    run_candidate_graph(
+        {"source": "correction", "kb_id": kb_id, "qa_record_id": "r1",
+         "question": "远程办公补贴多少", "answer": "不知道",
+         "user_input": "远程办公每天补贴 30 元", "related_chunks": ["c1", "c2"]},
+        session_factory=db_factory, llm=FakeLLM(correction_candidate()),
+        embeddings=FakeEmbeddings(),
+    )
+    assert len(stub_pre_review.calls) == 1
+    kwargs = stub_pre_review.calls[0]
+    assert kwargs["kb_id"] == kb_id
+    assert kwargs["related_chunks"] == ["c1", "c2"]
+    assert kwargs["question"] == "远程办公补贴多少"
 
 
 # ---------- 与 Day 16 的边界：创建不是迁移 ----------

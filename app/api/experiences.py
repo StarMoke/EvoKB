@@ -36,8 +36,10 @@ router = APIRouter(prefix="/api", tags=["experiences"])
 
 # 预审结果的展示优先级。block 排最后不是笔误：
 # block 已被自动拦截（默认不显示），展开时也不急；flag 是「可能有问题但没拦」，最需要人先看。
-PRE_REVIEW_RANK = {"flag": 0, "pass": 1, "block": 2}
-_UNKNOWN_RANK = 9
+# NULL（Day 25：预审未完成 failed）排**最前**：系统没给出判断，等于全靠人看，
+# 它不是「flag 重点提示」也不是「pass 放行」，审核人必须自己从头核。
+PRE_REVIEW_RANK = {None: 0, "flag": 1, "pass": 2, "block": 3}
+_UNKNOWN_RANK = 9   # 未来新增的枚举值：不认识就排最后，不抢已有优先级
 
 
 # ---------------------------------------------------------------- 管理员补充
@@ -163,10 +165,11 @@ def list_experiences(
 
     排序：pre_review_status 优先级 → confidence 降序（NULL 最后）
           → created_at 升序 → id 升序。
+    优先级顺序：预审未完成(NULL) → flag → pass → block（见 PRE_REVIEW_RANK）。
     后两级不是装饰：只按前两级排时，同分记录顺序不定，页面每次刷新都会跳（Day 13 踩过）。
 
     `include_blocked=False`（默认）：预审判为 block 的候选不返回。
-    Day 25 的「block 默认隐藏」要求现在就在接口层落地，届时不用再改契约。
+    **NULL 不隐藏**：预审未完成不是「拦下了」，是「没判断」，必须让人看见。
     """
     try:
         status_value = ExperienceStatus(status).value
@@ -281,6 +284,33 @@ class CompareInfo(BaseModel):
     has_conflict: bool = False
 
 
+class ContradictionRef(BaseModel):
+    """预审判出的矛盾点（Day 25）：审核台要能直接读到「哪句话和候选冲突」。"""
+
+    chunk_id: str = ""
+    doc_name: str = ""      # build_review_packet 回填，方便对上「关联文档片段」
+    header_path: str = ""
+    quote: str = ""
+    reason: str = ""
+
+
+class PreReviewDetail(BaseModel):
+    """`evidence.pre_review` 的对外形状（Day 25）。
+
+    老候选（Day 17–19 写的占位行）没有这个键 → 整个 detail 为 None，UI 按「未记录」处理。
+    """
+
+    status: Optional[str] = None            # pass / flag / block / failed
+    reason: str = ""
+    rule_hits: List[str] = []
+    conflict_status: str = ""
+    contradicting: List[ContradictionRef] = []
+    degraded_count: int = 0
+    versions: dict = {}
+    policy: dict = {}
+    scores: Optional[dict] = None
+
+
 class ReviewPacket(BaseModel):
     experience_id: str
     title: str = ""
@@ -304,6 +334,7 @@ class ReviewPacket(BaseModel):
     related_chunks: List[ChunkRef] = []
     target_experience: Optional[TargetExperienceRef] = None
     compare: Optional[CompareInfo] = None
+    pre_review_detail: Optional[PreReviewDetail] = None
     created_at: Optional[str] = None
     verified_by: Optional[str] = None
     verified_at: Optional[str] = None
@@ -320,6 +351,71 @@ def _related_chunk_ids(exp: Experience) -> List[str]:
     if not isinstance(data, list):
         return []
     return [item for item in data if isinstance(item, str)]
+
+
+def _parse_pre_review(db, raw, chunk_meta: dict) -> Optional[PreReviewDetail]:
+    """把 `evidence.pre_review` 转成审核包可用的明细。
+
+    - 老候选（Day 17–19 的占位行）没有这个键 → 返 `None`，UI 按「未记录预审」处理；
+    - 矛盾点的 chunk 不一定在 `related_chunks` 里（预审用**候选文本**检索，
+      而 related_chunks 来自原问题）→ 单独补一次文档名与标题路径，查不到也不报错。
+    """
+    if not isinstance(raw, dict) or not raw:
+        return None
+
+    items = [item for item in (raw.get("contradicting") or []) if isinstance(item, dict)]
+    unresolved = [
+        item.get("chunk_id") for item in items
+        if item.get("chunk_id") and not chunk_meta.get(item.get("chunk_id"))
+    ]
+    if unresolved:
+        found = {
+            chunk.id: chunk
+            for chunk in db.query(Chunk).filter(Chunk.id.in_(unresolved)).all()
+        }
+        doc_ids = {c.document_id for c in found.values() if c.document_id}
+        doc_names = {}
+        if doc_ids:
+            for doc_id, name in (
+                db.query(Document.id, Document.name)
+                .filter(Document.id.in_(doc_ids))
+                .all()
+            ):
+                doc_names[doc_id] = name
+        for chunk_id, chunk in found.items():
+            chunk_meta[chunk_id] = (
+                doc_names.get(chunk.document_id, ""),
+                chunk.header_path or "",
+            )
+
+    contradicting = []
+    for item in items:
+        chunk_id = item.get("chunk_id") or ""
+        doc_name, header_path = chunk_meta.get(chunk_id, ("", ""))
+        contradicting.append(ContradictionRef(
+            chunk_id=chunk_id,
+            doc_name=doc_name,
+            header_path=header_path,
+            quote=item.get("quote") or "",
+            reason=item.get("reason") or "",
+        ))
+
+    versions = raw.get("versions")
+    policy = raw.get("policy")
+    scores = raw.get("scores")
+    hits = raw.get("rule_hits")
+    degraded = raw.get("degraded_count")
+    return PreReviewDetail(
+        status=raw.get("status"),
+        reason=raw.get("reason") or "",
+        rule_hits=[h for h in (hits if isinstance(hits, list) else []) if isinstance(h, str)],
+        conflict_status=raw.get("conflict_status") or "",
+        contradicting=contradicting,
+        degraded_count=degraded if isinstance(degraded, int) else 0,
+        versions=versions if isinstance(versions, dict) else {},
+        policy=policy if isinstance(policy, dict) else {},
+        scores=scores if isinstance(scores, dict) else None,
+    )
 
 
 def build_review_packet(db, exp: Experience) -> ReviewPacket:
@@ -340,6 +436,7 @@ def build_review_packet(db, exp: Experience) -> ReviewPacket:
     # ---- 关联片段：id → 原文；悬空 id 标 missing ----
     chunk_ids = _related_chunk_ids(exp)
     related_chunks: List[ChunkRef] = []
+    chunk_meta: dict = {}      # chunk_id → (doc_name, header_path)，给预审矛盾点补来源
     if chunk_ids:
         found = {
             chunk.id: chunk
@@ -365,6 +462,13 @@ def build_review_packet(db, exp: Experience) -> ReviewPacket:
                     header_path=chunk.header_path or "",
                     content=chunk.content or "",
                 ))
+                chunk_meta[chunk.id] = (
+                    doc_names.get(chunk.document_id, ""),
+                    chunk.header_path or "",
+                )
+
+    # ---- 预审明细（Day 25）：矛盾原文 + 片段来源 ----
+    pre_review_detail = _parse_pre_review(db, evidence.get("pre_review"), chunk_meta)
 
     # ---- 被比对的旧经验 ----
     target = None
@@ -441,6 +545,7 @@ def build_review_packet(db, exp: Experience) -> ReviewPacket:
         related_chunks=related_chunks,
         target_experience=target,
         compare=compare,
+        pre_review_detail=pre_review_detail,
         created_at=exp.created_at,
         verified_by=exp.verified_by,
         verified_at=exp.verified_at,

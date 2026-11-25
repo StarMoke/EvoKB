@@ -236,3 +236,76 @@ def test_packet_reflects_review_history_fields(db):
     body = get().json()
     assert body["status"] == "rejected"
     assert body["reject_reason"] == "证据不足"
+
+
+# ---------- 预审明细（Day 25）----------
+
+
+def pre_review_evidence(**over):
+    base = {
+        "user_input": "一线城市住宿是 600 元",
+        "pre_review": {
+            "status": "block",
+            "reason": "1 处与文档明确矛盾（conflict-v1:b44d9fb4）",
+            "rule_hits": ["C1"],
+            "conflict_status": "conflict",
+            "contradicting": [{
+                "chunk_id": "c1",
+                "quote": "一线城市员工级 500 元/晚",
+                "reason": "候选写 600",
+            }],
+            "degraded_count": 0,
+            "versions": {"conflict": "conflict-v1:b44d9fb4",
+                         "evidence": "evidence-v1:98cf0cd2",
+                         "policy": "policy-v1:87fc0269"},
+            "policy": {"min_contradictions": 1},
+            "scores": None,
+        },
+    }
+    base["pre_review"].update(over.pop("pre_review", {}))
+    base.update(over)
+    return json.dumps(base)
+
+
+def test_pre_review_detail_carries_quote_and_chunk_source(db):
+    """M4 的验收点：审核包必须能把矛盾原文和它出自哪份文档交出去。"""
+    add_document_with_chunks(db)
+    add_experience(db, evidence=pre_review_evidence(), pre_review_status="block",
+                   pre_review_reason="1 处与文档明确矛盾")
+
+    detail = get().json()["pre_review_detail"]
+    assert detail["status"] == "block"
+    assert detail["rule_hits"] == ["C1"]
+    assert detail["versions"]["policy"] == "policy-v1:87fc0269"
+    assert len(detail["contradicting"]) == 1
+    first = detail["contradicting"][0]
+    assert first["quote"] == "一线城市员工级 500 元/晚"
+    assert first["reason"] == "候选写 600"
+    assert first["chunk_id"] == "c1"
+    # 出处回填：矛盾片段不一定在 related_chunks 里，也得能查到文档名
+    assert first["doc_name"] == "HR-2024-001-差旅管理制度v1.md"
+    assert first["header_path"] == "第四章 住宿标准"
+
+
+def test_pre_review_detail_absent_returns_null(db):
+    """Day 17–19 写的占位行没有 pre_review 键 → None，不能 500。"""
+    add_experience(db)
+    body = get()
+    assert body.status_code == 200
+    assert body.json()["pre_review_detail"] is None
+
+
+def test_pre_review_detail_tolerates_broken_shapes(db):
+    """手改过 / 旧版本写歪的 evidence 也不能把审核台打不开。"""
+    add_experience(db, evidence=json.dumps({"pre_review": "坏数据"}))
+    assert get().json()["pre_review_detail"] is None
+
+    add_experience(db, "e2", evidence=json.dumps({
+        "pre_review": {"status": None, "contradicting": ["不是字典", {"quote": "q"}],
+                      "degraded_count": "3", "rule_hits": "C1"},
+    }))
+    detail = get("e2").json()["pre_review_detail"]
+    assert detail["contradicting"][0]["quote"] == "q"
+    assert detail["contradicting"][0]["chunk_id"] == ""
+    assert detail["degraded_count"] == 0        # 非法类型归 0，不猜
+    assert detail["rule_hits"] == []

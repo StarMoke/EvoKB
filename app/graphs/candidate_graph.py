@@ -14,8 +14,12 @@ new_source → extract_candidate → compare_existing → auto_pre_review → sa
 | extract 抛异常        | 向上抛 → 500，不写库                                           |
 | extract 判不可提取    | NothingExtractable 向上抛 → 422，不写库                        |
 | compare 失败          | 候选照常保存，relation=None，compare_failed=True 写进 evidence  |
-| pre_review（本日占位） | 直接 pass，pre_review_reason 写「占位:Day 25 替换」            |
+| pre_review 失败       | **候选照常保存**，`pre_review_status=NULL` +「预审未完成：…」   |
 | save 撞唯一索引        | 回滚 → 返回已有那条，created=False                             |
+
+预审是辅助环节而不是提交门槛：它自己内部的 LLM/向量库故障由 `prereview.pipeline`
+吞成 `failed`（NULL 落库，审核台归入「待处理」），绝不让用户这条纠正丢掉。
+这也意味着 **auto_pre_review 节点不得向外抛异常**，它只能返回 failed。
 
 幂等（同一条问答已有进行中的纠正候选）**在接口层判断**，命中就不进图——省一次 LLM 调用；
 save 里仍捕获 IntegrityError 作并发兜底（Day 14 的双保险）。
@@ -24,6 +28,7 @@ save 里仍捕获 IntegrityError 作并发兜底（Day 14 的双保险）。
 """
 
 import json
+import logging
 import operator
 import uuid
 from typing import Annotated, Any, Dict, List, Optional, TypedDict
@@ -31,7 +36,7 @@ from typing import Annotated, Any, Dict, List, Optional, TypedDict
 from langgraph.graph import END, START, StateGraph
 from sqlalchemy.exc import IntegrityError
 
-from app.db.enums import ExperienceSource, ExperienceStatus, PreReviewStatus
+from app.db.enums import ExperienceSource, ExperienceStatus
 from app.db.models import Experience
 from app.db.session import SessionLocal
 from app.experiences.compare import compare_against, verified_experiences
@@ -42,11 +47,16 @@ from app.experiences.extract import (
 from app.experiences.extract import (
     extract_candidate as extract_with_llm,
 )
+from app.prereview.decide import DECISION_FAILED, Decision, to_db_fields
+from app.prereview.pipeline import build_detail, run_pre_review
+
+logger = logging.getLogger(__name__)
 
 # 与 experiences.title 列宽一致（Day 14 的 correct.py 也有一份，第 3 步统一到本模块）
 TITLE_MAX = 500
 
-# 占位值：Day 25 用真实的预审结果替换，别留空，否则到时分不清哪些是占位写的
+# 历史占位值（Day 17 的 auto_pre_review 直接返回 pass 时写下的）。
+# Day 25 起**不再产生**，但保留常量供旧数据识别与测试断言「新写入的不等于它」。
 PRE_REVIEW_PLACEHOLDER = "占位:Day 25 替换"
 
 
@@ -98,8 +108,9 @@ class CandidateState(TypedDict, total=False):
     compare: Dict[str, Any]              # compare_version / similarity / reason / matches
 
     # ---------- auto_pre_review 写 ----------
-    pre_review_status: str               # 本日恒 pass
-    pre_review_reason: str
+    pre_review_status: Optional[str]    # pass / flag / block / None（预审未完成）
+    pre_review_reason: Optional[str]
+    pre_review_detail: Dict[str, Any]   # 写进 evidence.pre_review
 
     # ---------- save_candidate 写 ----------
     experience_id: str
@@ -222,18 +233,58 @@ def build_candidate_graph(db, llm=None, embeddings=None, tau_low=None, k=None):
         }
 
     def auto_pre_review(state: CandidateState) -> dict:
-        """占位节点：Day 25 换成真实的冲突检测 + 证据核对 + RAGAS。"""
+        """真预审：冲突检测 → 证据核对 → 裁决（Day 25 替换 Day 17 的占位）。
+
+        **绝不外抛**：`run_pre_review` 内部已把任何异常转成 failed，这里再兜一次
+        （薄壳 + 双保险，成本是一行）。落库映射统一走 `to_db_fields()`：
+        failed → NULL +「预审未完成：…」，不写成 pass、不写成 block。
+
+        为什么不用 `decode(..., scores=...)`：RAGAS 5.4s/次且只做排序（ADR 0010），
+        留在离线批跑；`parts["scoring"]` 为 None，明细里 `scores: null`。
+        """
+        try:
+            decision, detail = run_pre_review(
+                state["title"],
+                state["scope"],
+                state["content"],
+                kb_id=state["kb_id"],
+                user_input=state.get("user_input", ""),
+                question=state.get("question") or "",
+                related_chunks=state.get("related_chunks") or [],
+                llm=llm,
+                embeddings=embeddings,
+            )
+        except Exception as exc:  # noqa: BLE001 —— 预审不是提交门槛，兜底不出图
+            logger.exception("预审节点异常，按未完成落库")
+            decision = Decision(DECISION_FAILED, f"预审未完成（异常）：{type(exc).__name__}")
+            detail = build_detail(decision)
+
+        fields = to_db_fields(decision)
         return {
-            "pre_review_status": PreReviewStatus.PASS.value,
-            "pre_review_reason": PRE_REVIEW_PLACEHOLDER,
-            "trace": ["auto_pre_review"],
+            "pre_review_status": fields["pre_review_status"],
+            "pre_review_reason": fields["pre_review_reason"],
+            "pre_review_detail": detail,
+            "trace": [f"auto_pre_review:{decision.status}"],
         }
 
     def save_candidate(state: CandidateState) -> dict:
         """落库。不调 transition、不写 status_changes（创建不是迁移）。
 
         撞部分唯一索引说明并发下已有另一条进行中的纠正候选 → 回滚并返回那条。
+
+        `pre_review_*` **没有 pass 默认值**（Day 25）：节点被跳过/改名时，宁可落成 NULL
+        （「预审未完成，请人工核对」）也不默认为 pass —— 默认放行等于给污染开一条静默通道。
+        缺失时报 failed，reason 写清原因，与节点内部异常的语义一致。
         """
+        detail = state.get("pre_review_detail")
+        status = state.get("pre_review_status")
+        reason = state.get("pre_review_reason")
+        if status is None and not reason:
+            decision = Decision(DECISION_FAILED, "预审未完成：节点未返回结果")
+            fields = to_db_fields(decision)
+            status, reason = fields["pre_review_status"], fields["pre_review_reason"]
+            detail = build_detail(decision)
+
         evidence = json.dumps(
             {
                 "extract_version": state.get("extract_version"),
@@ -241,6 +292,8 @@ def build_candidate_graph(db, llm=None, embeddings=None, tau_low=None, k=None):
                 "quotes": state.get("quotes") or [],
                 "submitted_by": state.get("submitted_by") or "system",
                 "compare": state.get("compare") or {},
+                # 预审明细进 evidence，不新开列：矛盾原文 + 规则命中 + 版本指纹
+                "pre_review": detail or {},
             },
             ensure_ascii=False,
         )
@@ -259,10 +312,8 @@ def build_candidate_graph(db, llm=None, embeddings=None, tau_low=None, k=None):
             scope=state["scope"],
             evidence=evidence,
             related_chunks=json.dumps(state.get("related_chunks") or []),
-            pre_review_status=state.get(
-                "pre_review_status", PreReviewStatus.PASS.value
-            ),
-            pre_review_reason=state.get("pre_review_reason", PRE_REVIEW_PLACEHOLDER),
+            pre_review_status=status,                 # failed 时为 None
+            pre_review_reason=reason,
         )
         db.add(exp)
         try:

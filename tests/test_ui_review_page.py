@@ -193,6 +193,100 @@ def test_compare_failed_is_warned(backend):
     assert any("比对未完成" in w.value for w in at.warning)
 
 
+# ---------- 预审三态（Day 25）----------
+
+PRE_REVIEW_DETAIL = {
+    "status": "block",
+    "reason": "1 处与文档明确矛盾（conflict-v1:b44d9fb4）",
+    "rule_hits": ["C1"],
+    "conflict_status": "conflict",
+    "contradicting": [{
+        "chunk_id": "c1",
+        "doc_name": "HR-2024-001.md",
+        "header_path": "第四章 住宿标准",
+        "quote": "一线城市员工级 500 元/晚",
+        "reason": "候选写 600",
+    }],
+    "degraded_count": 0,
+    "versions": {"conflict": "conflict-v1:b44d9fb4",
+                 "evidence": "evidence-v1:98cf0cd2", "policy": "policy-v1:87fc0269"},
+    "policy": {},
+    "scores": None,
+}
+
+
+def test_block_shows_contradiction_quote_and_source(backend):
+    """M4 验收：block 候选展开后能看到「哪句话、哪份文档、哪个片段」。"""
+    backend["packet"] = {
+        **PACKET,
+        "pre_review_status": "block",
+        "pre_review_reason": "1 处与文档明确矛盾",
+        "pre_review_detail": PRE_REVIEW_DETAIL,
+    }
+    at = run_page()
+    assert not at.exception
+    errors = " ".join(e.value for e in at.error)
+    assert "一线城市员工级 500 元/晚" in errors      # 矛盾原文
+    assert "候选写 600" in errors                     # 理由
+    assert "c1" in errors                             # 片段 id，可对照下方原文
+    assert "HR-2024-001.md" in errors
+    assert any("已拦截" in t for t in texts(at.markdown))
+
+
+def test_flag_is_distinguished_from_block(backend):
+    backend["packet"] = {
+        **PACKET,
+        "pre_review_status": "flag",
+        "pre_review_reason": "潜在矛盾：无法换算",
+        "pre_review_detail": {**PRE_REVIEW_DETAIL, "status": "flag", "rule_hits": ["C2"]},
+    }
+    at = run_page()
+    assert any("可疑" in t for t in texts(at.markdown))
+    assert any("潜在冲突" in c for c in texts(at.caption))
+    assert "一线城市员工级 500 元/晚" in " ".join(e.value for e in at.error)
+
+
+def test_unfinished_pre_review_is_grey_and_says_no_judgement(backend):
+    """NULL（failed）必须说「未做判断」，不能被当成 flag（模型判了潜在冲突）。"""
+    backend["packet"] = {
+        **PACKET,
+        "pre_review_status": None,
+        "pre_review_reason": "预审未完成（异常）：RuntimeError",
+        "pre_review_detail": {**PRE_REVIEW_DETAIL, "status": "failed",
+                              "contradicting": [], "rule_hits": []},
+        "compare": {**PACKET["compare"], "has_conflict": False},
+    }
+    at = run_page()
+    assert not at.exception
+    caption = " ".join(texts(at.caption))
+    assert "预审未完成" in caption
+    assert "未做判断" in caption
+    assert not any("引用原文" in e.value for e in at.error)   # 没有矛盾点就不该报红
+
+
+def test_legacy_candidate_without_pre_review_record(backend):
+    """Day 17–19 的老行：detail 为 None、reason 是占位串，退回「未记录预审」。"""
+    backend["packet"] = {
+        **PACKET,
+        "pre_review_status": None,
+        "pre_review_reason": "占位:Day 25 替换",
+        "pre_review_detail": None,
+    }
+    at = run_page()
+    assert not at.exception
+    assert any("预审未完成" in t for t in texts(at.markdown))
+
+
+def test_degraded_chunks_are_warned(backend):
+    backend["packet"] = {
+        **PACKET,
+        "pre_review_status": "flag",
+        "pre_review_detail": {**PRE_REVIEW_DETAIL, "degraded_count": 2},
+    }
+    at = run_page()
+    assert any("2 段" in w.value for w in at.warning)
+
+
 # ---------- 审核人必填 ----------
 
 

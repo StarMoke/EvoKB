@@ -73,14 +73,44 @@ PRE_REVIEW_VIEW = {
     "block": ("预审：已拦截（默认隐藏）", "red"),
 }
 
+# `pre_review_status = NULL` 的两种可能（Day 25）：
+# failed（预审未完成）与 Day 17–19 的老占位行。两者都不代表「模型判过了」，
+# 文案上必须和 flag 区分开，否则审核人会把「没判」当成「只判了个潜在冲突」。
+PRE_REVIEW_UNFINISHED = ("预审未完成（请人工核对）", "gray")
+PRE_REVIEW_MISSING = ("未记录预审", "gray")
+
+
 def relation_markdown(relation: str) -> str:
     """relation 为 None 时不能显示成空白——审核人需要知道「系统没比过」。"""
     label, color = RELATION_VIEW.get(relation, ("❓ 待人工判断（未完成比对）", "gray"))
     return f":{color}[{label}]"
 
-def pre_review_markdown(status: str) -> str:
-    label, color = PRE_REVIEW_VIEW.get(status, (f"预审：{status or '未预审'}", "gray"))
+
+def pre_review_markdown(status: str, reason: str | None = None,
+                        has_detail: bool = False) -> str:
+    """预审徽标。status 为 None（NULL 落库）时必须根据 reason / 明细区分两种情况。"""
+    if status:
+        label, color = PRE_REVIEW_VIEW.get(status, (f"预审：{status}", "gray"))
+        return f":{color}[{label}]"
+    unfinished = has_detail or bool(reason)
+    label, color = PRE_REVIEW_UNFINISHED if unfinished else PRE_REVIEW_MISSING
     return f":{color}[{label}]"
+
+
+def pre_review_hint(status: str | None, reason: str | None = None,
+                    has_detail: bool = False) -> str:
+    """徽标下面的一行说明。重点：NULL 不是「flag」——模型根本没做判断。"""
+    if status == "flag":
+        return "预审判为**潜在冲突**：请对照下方矛盾原文自行裁决。"
+    if status == "block":
+        return "预审判为**明确矛盾**，因此默认不进入待审列表。确认无误再通过。"
+    if status == "pass":
+        return "预审未发现矛盾；但**预审不等于审核**，请自行核对证据。"
+    if status:
+        return f"预审结论：{status}。"
+    if has_detail or reason:
+        return "预审**未做判断**（基础设施故障或超时），不是「无冲突」。请人工从头核对。"
+    return "这条候选没有预审记录（Day 25 之前创建的）。请人工核对。"
 
 def chunk_missing_label(chunk_id: str) -> str:
     return f"该片段已不存在（{chunk_id}），可能因文档重新入库而失效"

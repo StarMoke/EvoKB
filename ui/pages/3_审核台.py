@@ -16,6 +16,7 @@ import streamlit as st  # noqa: E402
 from ui.client import ApiError, EvoKBClient, default_api_url  # noqa: E402
 from ui.view import (  # noqa: E402
     chunk_missing_label,
+    pre_review_hint,
     pre_review_markdown,
     relation_markdown,
     to_markdown,
@@ -86,17 +87,67 @@ except ApiError as e:
     st.error(str(e))
     st.stop()
 
+def render_pre_review(packet: dict) -> None:
+    """预审区（Day 25）：三态分开展示。
+
+    - flag / block：把 `contradicting` 的 quote 与 chunk_id 直接摆出来，
+      审核人可以对照下方「关联文档片段」逐句核（这是 M4 的验收点）；
+    - NULL：灰字提醒「没做判断」，不能让人误以为模型已经判过大体没问题。
+    """
+    status = packet.get("pre_review_status")
+    reason = packet.get("pre_review_reason")
+    detail = packet.get("pre_review_detail") or None
+
+    st.caption(pre_review_hint(status, reason, has_detail=bool(detail)))
+    if reason:
+        st.caption(f"预审理由：{reason}")
+
+    if not detail:
+        return
+
+    hits = detail.get("rule_hits") or []
+    versions = detail.get("versions") or {}
+    if hits or versions:
+        st.caption(
+            f"命中规则：{'、'.join(hits) or '无'}｜冲突版本 {versions.get('conflict') or '-'}"
+            f"｜策略 {versions.get('policy') or '-'}"
+        )
+    if detail.get("degraded_count"):
+        st.warning(
+            f"有 {detail['degraded_count']} 段模型没按格式返回判断，已按未覆盖处理——"
+            "拦截能力在这些段上是缺的，请自行核对。"
+        )
+
+    contradictions = detail.get("contradicting") or []
+    if not contradictions:
+        return
+    st.markdown("**预审判为矛盾的地方**")
+    for i, item in enumerate(contradictions, 1):
+        source = item.get("doc_name") or "未知文档"
+        header = item.get("header_path") or ""
+        st.error(
+            f"{i}. 引用原文：「{item.get('quote') or '（未给出原文）'}」\n\n"
+            f"\u3000理由：{item.get('reason') or '（未给出）'}\n\n"
+            f"\u3000出处：{source}{(' · ' + header) if header else ''}"
+            f"（`{item.get('chunk_id') or '?'}`）"
+        )
+
+
 def render_packet(packet: dict) -> None:
     st.subheader(packet["title"] or "（无标题）")
-    st.markdown(
-        f"{relation_markdown(packet['relation'])}  "
-        f"{pre_review_markdown(packet['pre_review_status'])}"
+    badge = pre_review_markdown(
+        packet["pre_review_status"],
+        packet.get("pre_review_reason"),
+        bool(packet.get("pre_review_detail")),
     )
+    st.markdown(f"{relation_markdown(packet['relation'])}  {badge}")
     st.markdown(to_markdown(packet["content"]))
     st.caption(
         f"适用范围：{packet['scope'] or '未填'}｜来源：{packet['source']}"
         f"｜提交人：{packet['submitted_by'] or '未知'}"
     )
+
+    render_pre_review(packet)
 
     if packet.get("question"):
         st.markdown("**原问题**")
