@@ -136,12 +136,12 @@ def _hits():
 
 
 class FakeStore:
-    def search(self, kb_id, question, top_k=5):
+    def search(self, kb_id, question, top_k=5, **kwargs):
         return _hits()
 
 
 class EmptyStore:
-    def search(self, kb_id, question, top_k=5):
+    def search(self, kb_id, question, top_k=5, **kwargs):
         return []
 
 

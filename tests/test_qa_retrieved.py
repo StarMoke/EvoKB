@@ -29,7 +29,7 @@ class FakeStore:
     def __init__(self, hits):
         self.hits = hits
 
-    def search(self, kb_id, question, top_k=5):
+    def search(self, kb_id, question, top_k=5, **kwargs):
         return self.hits[:top_k]
 
 

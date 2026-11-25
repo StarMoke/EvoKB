@@ -15,7 +15,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from app.api import experiences as experiences_module
-from app.db.models import Base, Experience, KnowledgeBase, StatusChange
+from app.db.models import Base, Experience, InjectionTask, KnowledgeBase, StatusChange
 from app.main import app
 
 client = TestClient(app)
@@ -57,6 +57,14 @@ def logs(db):
     session = db()
     try:
         return session.query(StatusChange).all()
+    finally:
+        session.close()
+
+
+def tasks(db):
+    session = db()
+    try:
+        return session.query(InjectionTask).all()
     finally:
         session.close()
 
@@ -112,6 +120,53 @@ def test_reject_moves_to_rejected_with_reason(db):
     assert resp.status_code == 200
     assert resp.json()["status"] == "rejected"
     assert resp.json()["reject_reason"] == "证据不足"
+
+
+# ---------- 回灌任务（Day 26）----------
+
+
+def test_approve_enqueues_injection_task_in_same_transaction(db):
+    """approve 必须在同一事务里排一条回灌任务（`experience:1`）。"""
+    make_candidate(db)
+    assert approve().status_code == 200
+
+    rows = tasks(db)
+    assert len(rows) == 1
+    assert rows[0].experience_id == "e1"
+    assert rows[0].injection_key == "e1:1"
+    assert rows[0].status == "pending"
+    assert rows[0].retry_count == 0
+
+
+def test_reject_does_not_enqueue_injection(db):
+    """驳回不进回灌队列（否则 worker 会去注入一条被否决的知识）。"""
+    make_candidate(db)
+    assert reject().status_code == 200
+    assert tasks(db) == []
+
+
+def test_second_approve_is_409_and_enqueues_nothing_new(db):
+    """重复通过：409，且不能多出一条任务（幂等靠 transition 的 CAS 拦住）。"""
+    make_candidate(db)
+    assert approve().status_code == 200
+    assert approve().status_code == 409
+
+    assert len(tasks(db)) == 1
+    assert len(logs(db)) == 1
+
+
+def test_failed_transition_leaves_no_task(db):
+    """迁移失败时不能留下孤儿任务：一开始就是 verified 的经验再点通过 → 409，任务数 0。"""
+    make_candidate(db, status="verified")
+
+    assert approve().status_code == 409
+    assert tasks(db) == []
+
+
+def test_reject_writes_row_and_log(db):
+    """驳回的副作用字段与日志（Day 18 的断言，Day 26 插入时被打散，这里补回）。"""
+    make_candidate(db)
+    assert reject().status_code == 200
 
     row = exp_row(db)
     assert row.status == "rejected"

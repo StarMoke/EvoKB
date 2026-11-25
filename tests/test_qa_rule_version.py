@@ -26,7 +26,7 @@ from app.rag.records import current_rule_records
 
 
 class FakeStore:
-    def search(self, kb_id, question, top_k=5):
+    def search(self, kb_id, question, top_k=5, **kwargs):
         return [
             {"id": "c1", "content": "住宿标准 500 元", "similarity": 0.8, "header_path": "第四章",
              "metadata": {"document_id": "d1"}, "source": "document"}

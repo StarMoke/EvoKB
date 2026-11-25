@@ -201,10 +201,33 @@ class RAGEngine:
         self.vector_store = vector_store if vector_store is not None else get_vector_store()
         self.llm = llm if llm is not None else get_llm()
 
-    def ask(self, kb_id: str, question: str, top_k: int = 5, record_gap: bool = True) -> Dict:
-        results = self.vector_store.search(kb_id, question, top_k=top_k)
+    def ask(
+            self,
+            kb_id: str,
+            question: str,
+            top_k: int = 5,
+            record_gap: bool = True,
+            persist: bool = True,
+            include_experiences: bool = False,
+    ) -> Dict:
+        """答一个问题。
+
+        persist=False：**只问不记**（Day 26 回灌后重问缺口用）。不写 qa_records、不写
+        knowledge_gaps，返回的 record_id 为 None。理由：内部检查要是写进 qa_records，
+        Day 31 的问答统计与 confidence 分布会被污染，`current_rule_records()` 也会把
+        它当成一次真实用户提问。
+        include_experiences=True：检索时叠加经验集合。默认关闭 —— 打开它等于改变
+        「回答时用不用已验证经验」这条产品语义，那是 Day 27 的事，今天只提供开关。
+        """
+
+        results = self.vector_store.search(
+            kb_id, question, top_k=top_k, include_experiences=include_experiences
+        )
         if not results:
-            return self._handle_no_context(kb_id, question, record_gap=record_gap)
+            return self._handle_no_context(
+                kb_id, question, record_gap=record_gap, persist=persist
+            )
+
 
         doc_names = self._load_doc_names(results)
         # 词面召回（BM25）的命中没有余弦相似度，统一按 0 处理，不参与 confidence
@@ -226,14 +249,19 @@ class RAGEngine:
         answer_status = resolve_status(claimed_status, answer, citations)
         is_gap = answer_status != STATUS_FULL
 
-        record_id = self._save_qa_record(
-            kb_id, question, answer, citations, confidence, is_gap,
-            retrieved=summarize_retrieved(results),
-            answer_status=answer_status,
-        )
+        record_id = None
+        if persist:
+            record_id = self._save_qa_record(
+                kb_id, question, answer, citations, confidence, is_gap,
+                retrieved=summarize_retrieved(results),
+                answer_status=answer_status,
+            )
+            # 缺口必须跟着 qa_records 一起写/一起不写：只写缺口会让
+            # knowledge_gaps.qa_record_id 指向一条不存在的问答记录。
+            if is_gap and record_gap:
+                self._record_gap(record_id, kb_id, question, answer_status)
 
-        if is_gap and record_gap:
-            self._record_gap(record_id, kb_id, question, answer_status)
+
 
         return {
             "answer": answer,
@@ -264,13 +292,18 @@ class RAGEngine:
         finally:
             db.close()
 
-    def _handle_no_context(self, kb_id: str, question: str, record_gap: bool = True) -> Dict:
+    def _handle_no_context(
+        self, kb_id: str, question: str, record_gap: bool = True, persist: bool = True
+    ) -> Dict:
         answer = "我不知道，文档中未找到相关内容。"
-        record_id = self._save_qa_record(
-            kb_id, question, answer, [], 0, True, answer_status=STATUS_NONE
-        )
-        if record_gap:
-            self._record_gap(record_id, kb_id, question, STATUS_NONE)
+        record_id = None
+        if persist:
+            record_id = self._save_qa_record(
+                kb_id, question, answer, [], 0, True, answer_status=STATUS_NONE
+            )
+            if record_gap:
+                self._record_gap(record_id, kb_id, question, STATUS_NONE)
+
         return {
             "answer": answer,
             "citations": [],

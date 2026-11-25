@@ -134,6 +134,37 @@ class VectorStore:
             return len(chunks)
         finally:
             db.close()
+    # ---------- 经验集合（Day 26 回灌） ----------
+
+    def upsert_experiences(self, kb_id: str, items: List[Dict]) -> List[str]:
+        """把已验证经验写入经验集合。items: [{"id", "content", "metadata"}]
+
+        **必须显式传 embeddings**：Chroma 若没收到 embedding 会用它自带的默认嵌入函数
+        （维度与我们 bge-small-zh 不同），写入不报错，检索结果是乱序的「都像」，
+        这类 bug 极难定位 —— `add_chunks` 那边也是显式传的，保持一致。
+
+        以经验 id 作向量 id → 天然幂等：重放同一条经验只会覆盖，不会产生第二条。
+        """
+        if not items:
+            return []
+        collection = self.get_or_create_collection(kb_id, EXPERIENCES)
+        ids = [item["id"] for item in items]
+        texts = [item["content"] for item in items]
+        collection.upsert(
+            ids=ids,
+            embeddings=self.embeddings.embed_documents(texts),
+            documents=texts,
+            metadatas=[item.get("metadata", {}) for item in items],
+        )
+        return ids
+
+    def delete_experiences(self, kb_id: str, ids: List[str]) -> int:
+        """从经验集合删除（幂等：删不存在的 id 不报错）。返回请求删除的条数。"""
+        ids = [i for i in ids if i]
+        if not ids:
+            return 0
+        self.get_or_create_collection(kb_id, EXPERIENCES).delete(ids=ids)
+        return len(ids)
 
     # ---------- 检索 ----------
 

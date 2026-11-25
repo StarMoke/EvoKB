@@ -9,6 +9,7 @@
 """
 
 import json
+import logging
 from typing import List, Optional
 
 from fastapi import APIRouter, HTTPException
@@ -31,8 +32,15 @@ from app.experiences.lifecycle import (
     IllegalTransition,
     transition,
 )
+from app.injection.worker import (
+    InjectionRaceError,
+    create_injection_task,
+    next_migration_seq,
+)
 
 router = APIRouter(prefix="/api", tags=["experiences"])
+
+logger = logging.getLogger(__name__)
 
 # 预审结果的展示优先级。block 排最后不是笔误：
 # block 已被自动拦截（默认不显示），展开时也不急；flag 是「可能有问题但没拦」，最需要人先看。
@@ -689,18 +697,34 @@ def _run_transition(
     trigger: Trigger,
     operator: str,
     reason: Optional[str] = None,
+    enqueue_injection: bool = False,
 ) -> ReviewResponse:
     """唯一的状态写入口：全部交给 Day 16 的 transition()。
 
+    `enqueue_injection=True`（仅 approve）：**同一个事务**里排一条回灌任务。
+    要么「已经 verified 且任务已排队」，要么两件都不发生 —— 否则会出现
+    「状态回滚了但任务已提交」，worker 会去回灌一条没通过审核的经验。
+
     **异常捕获顺序是坑**：IllegalTransition 继承自 ValueError。
     如果先捕 ValueError 返回 400，「对已通过的经验再点通过」会被错判成参数错误，
-    而验收要求是 409（状态冲突）。所以必须是 404 → 409 → 400 这个顺序。
+    而验收要求是 409（状态冲突）。所以必须是
+    NotFound(404) → 409（IllegalTransition / InjectionRaceError）→ 400（ValueError）。
     """
     db = SessionLocal()
     try:
         exp = transition(
-            db, experience_id, to_status, trigger, operator, reason=reason
+            db, experience_id, to_status, trigger, operator, reason=reason,
+            # 要排回灌任务时由本函数统一提交，保证「迁移 + 任务」原子
+            commit=not enqueue_injection,
         )
+        if enqueue_injection:
+            task = create_injection_task(
+                db, exp.id, next_migration_seq(db, exp.id)
+            )
+            db.commit()
+            logger.info(
+                "已排队回灌：experience=%s key=%s", exp.id, task.injection_key
+            )
         return ReviewResponse(
             experience_id=exp.id,
             status=exp.status,
@@ -708,6 +732,12 @@ def _run_transition(
             trigger=trigger.value,
             reject_reason=exp.reject_reason,
         )
+    except InjectionRaceError as e:
+        # 本事务已在 create_injection_task 里回滚（含 transition），别再读 exp
+        raise HTTPException(
+            status_code=409,
+            detail=f"该候选正被另一个请求处理（回灌任务并发创建），请刷新后重试：{e}",
+        ) from e
     except ExperienceNotFound:
         raise HTTPException(
             status_code=404, detail=f"没有找到经验条目：{experience_id}"
@@ -722,14 +752,18 @@ def _run_transition(
 
 @router.post("/experiences/{experience_id}/approve", response_model=ReviewResponse)
 def approve_candidate(experience_id: str, req: ApproveRequest):
-    """人工确认 → verified（升 Verified 的唯一通道）。
+    """人工确认 → verified，并在**同一事务**里排一条回灌任务（Day 26）。
 
-    不拦 relation=update / conflict：旧经验的废弃在 Day 26 回灌时处理，
-    本日允许通过，审核台上会并排展示旧经验并提示。
+    relation=update/conflict 的候选也允许通过：旧经验的废弃在 worker 注入成功后处理
+    （先写新的再废弃旧的，避免注入失败留下知识空窗，见 `app/injection/worker.py`）。
     """
     operator = _require_operator(req.operator)
     return _run_transition(
-        experience_id, ExperienceStatus.VERIFIED, Trigger.MANUAL_REVIEW, operator
+        experience_id,
+        ExperienceStatus.VERIFIED,
+        Trigger.MANUAL_REVIEW,
+        operator,
+        enqueue_injection=True,
     )
 
 
