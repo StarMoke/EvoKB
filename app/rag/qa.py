@@ -58,6 +58,13 @@ SYSTEM_PROMPT = """你是企业知识库助手。请严格根据给定资料回�
 4. 资料没有明确写出的情况，不要推断成「不扣」「不需要」「没有限制」之类的结论；
    资料只规定了 A，就不要替它补上 B
 5. 不要输出"根据资料显示"之类的开场白，直接给结论
+6. 资料里有两种来源：文档片段（《文档名》）和【已验证经验 #id / 审核人 / 时间】。
+   两者矛盾时：
+   - 经验**没有**标「（待复核）」→ 以经验为准（它是人工审核过的修正），
+     并在结论后注明「此答案基于已验证经验 #<id>，与文档存在差异」
+   - 经验标了「（待复核）」→ 以文档为准，并提示「该经验待复核」
+     （待复核意味着它的依据可能已过时，不能压着文档给出答案）
+7. 引用经验时用它的编号，可注明来源类型，例如：住宿标准为 600 元/晚 [2]（经验）
 
 资料：
 {context}"""
@@ -66,7 +73,7 @@ SYSTEM_PROMPT = """你是企业知识库助手。请严格根据给定资料回�
 # 前缀是人工语义标签——改了 resolve_status 之类的判定逻辑要手动 +1（哈希看不到代码逻辑）；
 # 后缀由提示词和兜底词表自动算出——改了它们版本会自动变，不靠人记得。
 # 没有 rule_version 的记录一律视为历史 / 调试数据，统计时必须排除。
-RULE_LABEL = "status-v4"  # v4：纳入检索配置（hybrid/vector），开不开 hybrid 会改变判定结果
+RULE_LABEL = "status-v5"  # v5：双集合检索 + 经验冲突裁决（Day 27），经验参与引用与判定
 
 
 def retrieval_mode() -> str:
@@ -102,21 +109,33 @@ def extract_citation_indices(text: str) -> List[int]:
 
 
 def parse_citations(answer: str, results: List[Dict], doc_names: Dict[str, str]) -> List[Dict]:
-    """把答案里的引用编号映射回检索片段，只返回真正被引用到的（results[0] 对应 [1]）"""
+    """把答案里的引用编号映射回检索片段，只返回真正被引用到的（results[0] 对应 [1]）。
+
+    经验引用要带出「经验 #id / 审核人 / 时间」（§4.1），否则用户在界面上分不清
+    这条依据是文档还是某个人审核过的经验。
+    """
     used = [i for i in extract_citation_indices(answer) if 1 <= i <= len(results)]
 
     citations = []
     for idx in used:
         r = results[idx - 1]
         content = r["content"]
+        meta = r.get("metadata") or {}
+        is_experience = r.get("source") == "experience"
         citations.append({
             "ref": idx,
             "chunk_id": r["id"],
-            "doc_name": doc_names.get(r["metadata"].get("document_id", ""), ""),
+            "doc_name": "已验证经验" if is_experience
+            else doc_names.get(meta.get("document_id", ""), ""),
             "header_path": r.get("header_path", ""),
-            "similarity": round(float(r.get("similarity", 0.0)), 4),
+            "similarity": round(float(r.get("similarity") or 0.0), 4),
             "snippet": content[:200] + ("..." if len(content) > 200 else ""),
             "source": r["source"],
+            # 仅经验引用有值；文档引用保持 None
+            "experience_id": meta.get("experience_id") if is_experience else None,
+            "verified_by": meta.get("verified_by") if is_experience else None,
+            "verified_at": meta.get("verified_at") if is_experience else None,
+            "needs_review": bool(meta.get("needs_review")) if is_experience else False,
         })
     return citations
 
@@ -208,7 +227,7 @@ class RAGEngine:
             top_k: int = 5,
             record_gap: bool = True,
             persist: bool = True,
-            include_experiences: bool = False,
+            include_experiences: Optional[bool] = None,
     ) -> Dict:
         """答一个问题。
 
@@ -216,8 +235,8 @@ class RAGEngine:
         knowledge_gaps，返回的 record_id 为 None。理由：内部检查要是写进 qa_records，
         Day 31 的问答统计与 confidence 分布会被污染，`current_rule_records()` 也会把
         它当成一次真实用户提问。
-        include_experiences=True：检索时叠加经验集合。默认关闭 —— 打开它等于改变
-        「回答时用不用已验证经验」这条产品语义，那是 Day 27 的事，今天只提供开关。
+        include_experiences：None = 取 `settings.retrieval_include_experiences`（Day 27 默认开）。
+        Day 31 的 C/D 对照实验靠它或配置一键关掉，所以保留参数。
         """
 
         results = self.vector_store.search(
@@ -227,7 +246,6 @@ class RAGEngine:
             return self._handle_no_context(
                 kb_id, question, record_gap=record_gap, persist=persist
             )
-
 
         doc_names = self._load_doc_names(results)
         # 词面召回（BM25）的命中没有余弦相似度，统一按 0 处理，不参与 confidence
@@ -273,7 +291,21 @@ class RAGEngine:
         }
 
     def _render_hit(self, idx: int, hit: Dict, doc_names: Dict[str, str]) -> str:
-        """渲染一条检索命中：编号 + 文档名 + 章节路径 + 正文"""
+        """渲染一条检索命中：编号 + 来源标识 + 正文。
+
+        经验与文档必须长得不一样，否则 prompt 里经验显示成「《未知文档》」，
+        模型既无法区分来源，也没法按冲突规则「以经验为准」，更没法在答案里
+        标注「基于已验证经验 #id」（§4.1）。
+        """
+        if hit.get("source") == "experience":
+            meta = hit.get("metadata") or {}
+            exp_id = str(meta.get("experience_id") or hit.get("id") or "")[:8]
+            flag = "（待复核）" if meta.get("needs_review") else ""
+            return (
+                f"[{idx}] 【已验证经验 #{exp_id}"
+                f" / 审核人 {meta.get('verified_by') or '未知'}"
+                f" / {meta.get('verified_at') or '未知时间'}】{flag}\n{hit['content']}"
+            )
         doc_name = doc_names.get(hit["metadata"].get("document_id", ""), "未知文档")
         return f"[{idx}] 《{doc_name}》{hit.get('header_path', '')}\n{hit['content']}"
 

@@ -1,0 +1,95 @@
+{
+  "kb_id": "3218b7fe-cb18-44b7-a9e4-48b748f0950d",
+  "n_cases": 5,
+  "cases": [
+    "L-G-02",
+    "L-G-03",
+    "L-G-08",
+    "L-G-10",
+    "L-G-11"
+  ],
+  "stage12": "POST /api/ask → /api/ask/{id}/correct → /approve，5 条均 approved",
+  "worker_stats": {
+    "done": 5,
+    "skipped": 0,
+    "retry": 0,
+    "failed": 0
+  },
+  "gaps_resolved_by_experience_injected": 6,
+  "stage3_inproc": [
+    {
+      "question": "周末加班的工资是基本时薪的几倍？",
+      "answer_status": "full",
+      "citation_sources": [
+        "experience"
+      ]
+    },
+    {
+      "question": "加班调休必须在多长时间内安排完？",
+      "answer_status": "full",
+      "citation_sources": [
+        "experience"
+      ]
+    },
+    {
+      "question": "普通员工每周最多可以远程办公几天？",
+      "answer_status": "full",
+      "citation_sources": [
+        "experience"
+      ]
+    },
+    {
+      "question": "远程办公补贴每天多少钱？",
+      "answer_status": "full",
+      "citation_sources": [
+        "experience"
+      ]
+    },
+    {
+      "question": "日常实习（本科在读）的补贴标准是多少？",
+      "answer_status": "full",
+      "citation_sources": [
+        "experience"
+      ]
+    }
+  ],
+  "stage3_http_before_api_restart": "0/5 full（Chroma 跨进程索引不可见，见 devlog §4.1）",
+  "stage3_http_after_api_restart": [
+    {
+      "question": "周末加班的工资是基本时薪的几倍？",
+      "answer_status": "full",
+      "citation_sources": [
+        "experience"
+      ]
+    },
+    {
+      "question": "加班调休必须在多长时间内安排完？",
+      "answer_status": "full",
+      "citation_sources": [
+        "experience"
+      ]
+    },
+    {
+      "question": "普通员工每周最多可以远程办公几天？",
+      "answer_status": "full",
+      "citation_sources": [
+        "experience"
+      ]
+    },
+    {
+      "question": "远程办公补贴每天多少钱？",
+      "answer_status": "full",
+      "citation_sources": [
+        "experience"
+      ]
+    },
+    {
+      "question": "日常实习（本科在读）的补贴标准是多少？",
+      "answer_status": "full",
+      "citation_sources": [
+        "experience"
+      ]
+    }
+  ],
+  "conclusion": "5/5 PASS（inproc 与重启后 HTTP 一致）：答对且引用来源为 experience"
+}

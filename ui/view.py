@@ -32,7 +32,22 @@ def to_markdown(text: str) -> str:
 
 
 def citation_title(c: Dict[str, Any]) -> str:
-    """引用折叠栏的标题：[编号] 文档 · 章节（相似度）"""
+    """引用折叠栏的标题：[编号] 文档 · 章节（相似度）
+
+    经验引用（Day 27）改成「[1] 经验 #abcdef12 · 审核人 alice · 2026-11-25」（§4.1），
+    否则界面上看不出这条依据是文档还是一个审核过的经验。
+    """
+    if c.get("source") == "experience":
+        exp_id = str(c.get("experience_id") or "")[:8] or "未知"
+        title = f"[{c.get('ref', '?')}] 经验 #{exp_id}"
+        if c.get("verified_by"):
+            title += f" · 审核人 {c['verified_by']}"
+        if c.get("verified_at"):
+            title += f" · {str(c['verified_at'])[:10]}"
+        if c.get("needs_review"):
+            title += " · 待复核"
+        return title
+
     parts = [f"[{c.get('ref', '?')}]", c.get("doc_name") or "未知文档"]
     title = " ".join(parts)
     if c.get("header_path"):

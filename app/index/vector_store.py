@@ -173,14 +173,16 @@ class VectorStore:
         kb_id: str,
         query: str,
         top_k: int = 5,
-        include_experiences: bool = False,
+        include_experiences: Optional[bool] = None,
         hybrid: Optional[bool] = None,
     ) -> List[Dict]:
         """检索文档集合（可选叠加经验集合）
 
         返回: [{"id", "content", "distance", "similarity", "metadata", "source",
-                "header_path"}, ...]
+                "header_path", "merge_score"}, ...]
         cosine 距离下 similarity = 1 - distance，范围 [-1, 1]，越接近 1 越相似。
+
+        include_experiences：None = 取 `settings.retrieval_include_experiences`（Day 27 默认开）。
 
         hybrid（Day 10 缺陷 A 的修复）：向量召回 + BM25 词面召回，RRF 融合。
         「差旅费要报销 8000 元，审批走哪一级」中的 §6.3 审批权限在纯向量下排第 9，
@@ -191,6 +193,11 @@ class VectorStore:
         0 题判定变化——无收益且扩大上文与误答面，已删除（见 ADR 0004）。
         """
         hybrid = settings.retrieval_hybrid if hybrid is None else hybrid
+        include_experiences = (
+            settings.retrieval_include_experiences
+            if include_experiences is None
+            else include_experiences
+        )
 
         query_embedding = self.embeddings.embed_query(query)
         candidate_k = max(top_k * 3, 10)
@@ -202,20 +209,66 @@ class VectorStore:
         if hybrid:
             doc_hits = self._fuse_with_lexical(kb_id, query, doc_hits, candidate_k)
 
-        results = doc_hits[:top_k]
+        if not include_experiences:
+            return doc_hits[:top_k]
 
-        if include_experiences:
-            exp_collection = self.get_or_create_collection(kb_id, EXPERIENCES)
-            if exp_collection.count() > 0:
-                results = results + self._query_collection(
-                    kb_id,
-                    EXPERIENCES,
-                    query_embedding,
-                    max(1, top_k // 2),
-                    source="experience",
-                )
+        exp_collection = self.get_or_create_collection(kb_id, EXPERIENCES)
+        if exp_collection.count() == 0:
+            return doc_hits[:top_k]
 
-        return results
+        exp_hits = self._query_collection(
+            kb_id,
+            EXPERIENCES,
+            query_embedding,
+            max(3, top_k),          # 经验集合很小，多取几条再让权重决定去留
+            source="experience",
+        )
+        if not exp_hits:
+            return doc_hits[:top_k]
+
+        return self._merge_with_experiences(doc_hits, exp_hits, top_k)
+
+    def _merge_with_experiences(
+        self, doc_hits: List[Dict], exp_hits: List[Dict], top_k: int
+    ) -> List[Dict]:
+        """文档 + 经验按「等效相似度」加权合并（Day 27，计划 §Day 27 的 w=1.2）。
+
+        排序分：
+        - 文档向量命中：`similarity`（真实余弦）；
+        - 文档 BM25-only 命中：本次文档召回里**最高**的 similarity。
+          它没有余弦分（词面分与余弦不可比），若按 0 计会被经验全面压下去，
+          Day 10 修的「§6.3 审批表进 top-3」会静默回归；给同一个值则它们之间
+          保持原 RRF 顺序（Python 稳定排序）。
+        - 经验命中：`similarity × experience_weight × (needs_review ? penalty : 1)`。
+
+        为什么不「经验一律排最前」：经验集合里可能有与当前问题无关的条目，
+        相似度 0.2 的无关经验压过文档里 0.9 的相关段落，会把回答带偏。
+        """
+        vector_sims = [
+            h["similarity"] for h in doc_hits if h.get("similarity") is not None
+        ]
+        lexical_fallback = max(vector_sims) if vector_sims else 0.0
+
+        scored: List[tuple] = []
+        for hit in doc_hits:
+            sim = hit.get("similarity")
+            scored.append((lexical_fallback if sim is None else sim, hit))
+
+        for hit in exp_hits:
+            sim = float(hit.get("similarity") or 0.0)
+            weight = settings.experience_weight
+            if (hit.get("metadata") or {}).get("needs_review"):
+                weight *= settings.needs_review_penalty
+            scored.append((sim * weight, hit))
+
+        # 稳定排序：分数相同时保持原顺序（文档侧的顺序已由 RRF 决定）
+        scored.sort(key=lambda pair: pair[0], reverse=True)
+
+        merged = []
+        for score, hit in scored[:top_k]:
+            hit["merge_score"] = round(score, 4)
+            merged.append(hit)
+        return merged
 
     def _fuse_with_lexical(
         self, kb_id: str, query: str, vector_hits: List[Dict], candidate_k: int

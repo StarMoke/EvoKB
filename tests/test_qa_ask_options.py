@@ -115,5 +115,10 @@ def test_ask_passes_include_experiences_to_store(session_factory):
     engine.ask("kb1", "一线城市住宿标准多少？", persist=False, include_experiences=True)
     assert engine.vector_store.calls[-1].get("include_experiences") is True
 
+    # Day 27 起默认值是 None（= 由 settings.retrieval_include_experiences 决定，默认开），
+    # 「能不能关」仍然要能关：显式传 False 必须真的关掉。
     engine.ask("kb1", "一线城市住宿标准多少？", persist=False)
+    assert engine.vector_store.calls[-1].get("include_experiences") is None
+
+    engine.ask("kb1", "一线城市住宿标准多少？", persist=False, include_experiences=False)
     assert engine.vector_store.calls[-1].get("include_experiences") is False

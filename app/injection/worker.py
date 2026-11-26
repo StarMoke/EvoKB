@@ -200,6 +200,9 @@ def _experience_payload(exp: Experience) -> Dict[str, Any]:
     - 文本走 `experience_text`：与 Day 15 比对、Day 22 冲突检测同一口径，
       否则「入库的文本」和「判断用的文本」是两个东西，Day 29 会算出怪相似度；
     - metadata 不能有 None（Chroma 只接受 str/int/float/bool），全部兜底成空串。
+    - metadata 字段名是**跨天契约**：`search()` 读 `needs_review` 做降权、
+      `parse_citations` 读 `verified_by/verified_at` 做引用展示、Day 29 读过时标记。
+      改名要三处一起改。
     """
     return {
         "id": exp.id,
@@ -212,6 +215,11 @@ def _experience_payload(exp: Experience) -> Dict[str, Any]:
             "scope": exp.scope or "",
             "source": exp.source or "",
             "status": exp.status or "",
+            # 引用要显示「经验 #id / 审核人 / 时间」（§4.1）
+            "verified_by": exp.verified_by or "",
+            "verified_at": exp.verified_at or "",
+            # Day 27 降权 + Day 29 过时判断都读它；用 bool，Chroma 不接受 None
+            "needs_review": bool(exp.needs_review),
         },
     }
 

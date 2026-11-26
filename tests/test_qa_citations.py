@@ -1,6 +1,6 @@
 """引用解析单测：纯函数，不需要 LLM 和向量库"""
 
-from app.rag.qa import parse_citations
+from app.rag.qa import RAGEngine, parse_citations
 
 DOCS = {"d1": "HR-2024-001-差旅管理制度v1.md", "d2": "FIN-2024-001-费用报销管理制度v1.md"}
 
@@ -39,3 +39,66 @@ def test_parse_snippet_truncated():
     results[0]["content"] = "x" * 500
     cites = parse_citations("[1]", results, DOCS)
     assert len(cites[0]["snippet"]) <= 203
+
+
+# ---------- 经验引用（Day 27）----------
+
+
+def _experience_result():
+    return {
+        "id": "exp-1",
+        "content": "一元城市员工级住宿标准为 600 元每晚",
+        "similarity": 0.85,
+        "header_path": "",
+        "metadata": {
+            "type": "experience",
+            "experience_id": "exp-1-abcdef",
+            "verified_by": "alice",
+            "verified_at": "2026-11-25T10:00:00+00:00",
+            "needs_review": False,
+        },
+        "source": "experience",
+    }
+
+
+def test_experience_citation_carries_reviewer_info():
+    """§4.1：经验引用要能显示「经验 #id / 审核人 / 时间」。"""
+    cites = parse_citations("以经验为准 [1]", [_experience_result()], DOCS)
+
+    assert cites[0]["source"] == "experience"
+    assert cites[0]["doc_name"] == "已验证经验"
+    assert cites[0]["experience_id"] == "exp-1-abcdef"
+    assert cites[0]["verified_by"] == "alice"
+    assert cites[0]["verified_at"] == "2026-11-25T10:00:00+00:00"
+    assert cites[0]["needs_review"] is False
+
+
+def test_document_citation_has_no_experience_fields():
+    """文档引用不能凭空带上经验字段（否则界面会显示「经验 #None」）。"""
+    cite = parse_citations("[1]", _results(), DOCS)[0]
+    assert cite["experience_id"] is None
+    assert cite["verified_by"] is None
+    assert cite["needs_review"] is False
+
+
+def test_render_hit_marks_experience_source():
+    """prompt 里经验与文档必须长得不一样：否则模型分不出来，冲突规则就无从执行。"""
+    engine = RAGEngine.__new__(RAGEngine)      # 不需要真的初始化
+
+    rendered = engine._render_hit(1, _experience_result(), DOCS)
+    assert "已验证经验 #exp-1-ab" in rendered
+    assert "审核人 alice" in rendered
+    assert "未知文档" not in rendered
+
+    doc_rendered = engine._render_hit(2, _results()[0], DOCS)
+    assert doc_rendered.startswith("[2] 《HR-2024-001")
+    assert "已验证经验" not in doc_rendered
+
+
+def test_render_hit_flags_needs_review_experience():
+    """待复核的经验在 prompt 里必须带标记，否则模型会当成可靠依据。"""
+    engine = RAGEngine.__new__(RAGEngine)
+    result = _experience_result()
+    result["metadata"]["needs_review"] = True
+
+    assert "（待复核）" in engine._render_hit(1, result, DOCS)

@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Optional
 
 from fastapi import APIRouter
 from pydantic import BaseModel
@@ -23,6 +23,11 @@ class Citation(BaseModel):
     similarity: float = 0.0
     snippet: str = ""
     source: str = ""
+    # 经验引用（Day 27）：source=experience 时才有值，界面要显示「经验 #id / 审核人 / 时间」
+    experience_id: Optional[str] = None
+    verified_by: Optional[str] = None
+    verified_at: Optional[str] = None
+    needs_review: bool = False
 
 
 

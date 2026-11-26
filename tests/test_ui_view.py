@@ -63,6 +63,25 @@ def test_citation_title_tolerates_missing_fields():
     assert citation_title({"ref": 1, "doc_name": "a.md"}) == "[1] a.md（相似度 0.00）"
 
 
+def test_citation_title_for_experience_shows_reviewer():
+    """Day 27：经验引用要显示「经验 #id / 审核人 / 时间」，不显示相似度。"""
+    title = citation_title({
+        "ref": 1, "source": "experience", "doc_name": "已验证经验",
+        "experience_id": "51b67e71-e37b-42f4", "verified_by": "alice",
+        "verified_at": "2026-11-25T15:56:04+00:00", "similarity": 0.8,
+    })
+    assert title == "[1] 经验 #51b67e71 · 审核人 alice · 2026-11-25"
+    assert "相似度" not in title
+
+
+def test_citation_title_marks_needs_review_experience():
+    title = citation_title({
+        "ref": 2, "source": "experience", "experience_id": "abcdef123456",
+        "needs_review": True,
+    })
+    assert title == "[2] 经验 #abcdef12 · 待复核"
+
+
 def test_confidence_caption():
     assert confidence_caption(71, False) == "检索置信度 71"
     assert confidence_caption(58, True) == "检索置信度 58，偏低"

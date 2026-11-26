@@ -47,6 +47,19 @@ class Settings(BaseSettings):
     #   学习集 0 题变化，已删除（见 ADR 0004 与 scripts/judge_defect_b.py）。
     retrieval_hybrid: bool = True
 
+    # 双集合检索（Day 27）
+    # 回答时叠加经验集合。默认开启；Day 31 的 C/D 对照实验靠它一键关掉，
+    # 所以做成配置项而不是删掉 `ask(include_experiences=...)` 参数。
+    retrieval_include_experiences: bool = True
+
+    # 经验结果加权：等效相似度 × weight（计划 Day 27 的 w=1.2）。
+    # 为什么不是「所有经验排最前」：经验集合里可能有与当前问题无关的条目，
+    # 相似度 0.2 的无关经验不应当压过文档里 0.9 的相关段落。
+    experience_weight: float = 1.2
+
+    # needs_review=True（待复核）的经验降权。Day 29 的过时判断会写这个字段。
+    needs_review_penalty: float = 0.8
+
     # 缺口去重（Day 12 两阶段：向量粗筛 + LLM 判重，见 ADR 0004）
     # tau_low：向量粗筛下限，相似度 < tau_low 的簇直接排除（视为不同问题）。
     #   Day 12 在 40 对标注数据上扫描定稿 0.65：同义召回 95%、different 通过粗筛 85%，

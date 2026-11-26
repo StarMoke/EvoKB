@@ -219,3 +219,88 @@ def test_rebuild_skips_deprecated_chunks(store):
     n = store.rebuild_index(kb_id)
     assert n == 3
     assert store.collection_count(kb_id) == 3
+
+
+# ---------- 双集合检索：加权合并（Day 27）----------
+
+
+def _hit(hit_id, similarity, source, needs_review=False):
+    metadata = {"needs_review": needs_review} if source == "experience" else {}
+    return {
+        "id": hit_id,
+        "content": f"内容{hit_id}",
+        "distance": None if similarity is None else 1 - similarity,
+        "similarity": similarity,
+        "metadata": metadata,
+        "source": source,
+        "header_path": "",
+    }
+
+
+def test_merge_boosts_similar_experience_but_not_unrelated_one(store):
+    """经验 ×1.2 才能压过相似度更高的文档；无关经验依然排在后面。
+
+    锁的是「经验一律排最前」（会把回答带偏）与「忘了乘权重」（等于没提优先级）两种写法。
+    """
+    doc_hits = [_hit("d1", 0.90, "document"), _hit("d_bm25", None, "document")]
+    exp_hits = [_hit("x_hit", 0.80, "experience"), _hit("x_weak", 0.20, "experience")]
+
+    merged = store._merge_with_experiences(doc_hits, exp_hits, top_k=4)
+
+    assert [h["id"] for h in merged] == ["x_hit", "d1", "d_bm25", "x_weak"]
+    assert merged[0]["merge_score"] == pytest.approx(0.96)      # 0.80 × 1.2
+    assert merged[-1]["merge_score"] == pytest.approx(0.24)     # 0.20 × 1.2
+
+
+def test_bm25_only_hit_is_not_buried_by_experiences(store):
+    """BM25-only 命中没有余弦分，不能被当成 0 沉到底（Day 10 缺陷 A 的回归锁）。
+
+    等效相似度取本次文档召回的最高值 → 它至少与最相关的文档同级，
+    彼此之间保持原 RRF 顺序（稳定排序）。
+    """
+    doc_hits = [_hit("d_vec", 0.72, "document"), _hit("d_lex", None, "document")]
+    exp_hits = [_hit("x_weak", 0.40, "experience")]        # 0.48，低于 0.72
+
+    merged = store._merge_with_experiences(doc_hits, exp_hits, top_k=3)
+
+    assert [h["id"] for h in merged] == ["d_vec", "d_lex", "x_weak"]
+    assert merged[1]["merge_score"] == pytest.approx(0.72)   # 等同于最高文档分，不是 0
+
+
+def test_needs_review_experience_is_penalized(store):
+    """待复核经验 ×0.8：相同相似度下要排到文档后面（不能压着文档给出包答案）。"""
+    doc_hits = [_hit("d1", 0.90, "document")]
+    exp_hits = [
+        _hit("x_ok", 0.80, "experience", needs_review=False),
+        _hit("x_review", 0.80, "experience", needs_review=True),
+    ]
+
+    merged = store._merge_with_experiences(doc_hits, exp_hits, top_k=3)
+
+    assert [h["id"] for h in merged] == ["x_ok", "d1", "x_review"]
+    assert merged[0]["merge_score"] == pytest.approx(0.96)   # 0.80 × 1.2
+    assert merged[-1]["merge_score"] == pytest.approx(0.768)  # 0.80 × 1.2 × 0.8
+
+
+def test_search_includes_experiences_by_default(store):
+    """Day 27：不显式传 include_experiences 时，默认就要查经验集合（走 config）。"""
+    kb_id, doc_id = make_kb(store.session_factory)
+    store.add_document_chunks(kb_id, doc_id)
+    store.upsert_experiences(kb_id, [{
+        "id": "exp-1",
+        "content": "一线城市员工级住宿标准为 600 元每晚（已审核的经验修订）",
+        "metadata": {
+            "type": "experience", "experience_id": "exp-1", "needs_review": False,
+            "verified_by": "alice", "verified_at": "2026-11-25T00:00:00+00:00",
+        },
+    }])
+
+    hits = store.search(kb_id, "一线城市员工级住宿标准是多少", top_k=5)
+    assert any(h["source"] == "experience" for h in hits)
+    # merge_score 是排障用的（为什么这条经验排在第三），别以后被人删了
+    assert all("merge_score" in h for h in hits)
+
+    off = store.search(
+        kb_id, "一线城市员工级住宿标准是多少", top_k=5, include_experiences=False
+    )
+    assert all(h["source"] == "document" for h in off)

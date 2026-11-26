@@ -164,6 +164,10 @@ def test_new_relation_writes_experience_only(factory, db):
     }
     assert list(store.vectors) == ["e1"]
     assert store.vectors["e1"]["metadata"]["type"] == "experience"
+    # Day 27 的跨天契约：引用要显示审核人/时间，检索要读 needs_review 降权
+    assert store.vectors["e1"]["metadata"]["needs_review"] is False
+    assert "verified_by" in store.vectors["e1"]["metadata"]
+    assert "verified_at" in store.vectors["e1"]["metadata"]
     assert rows(factory)[0].status == "done"
 
 def test_update_deprecates_old_after_writing_new(factory, db):
