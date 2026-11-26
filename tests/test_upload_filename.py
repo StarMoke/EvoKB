@@ -55,6 +55,9 @@ def upload_env(monkeypatch):
 
     monkeypatch.setattr(kb_module, "ingest_document", fake_ingest)
     monkeypatch.setattr(kb_module, "get_vector_store", lambda: FakeStore())
+    # Day 28：上传后会起后台任务（重问缺口/冲突检测），这里挡掉 ——
+    # 否则会加载嵌入模型、查询真实 DB、真调 LLM，一条用例就变成几分钟
+    monkeypatch.setattr(kb_module, "_post_ingest_handlers", lambda **kwargs: None)
     return calls, TestClient(app)
 
 

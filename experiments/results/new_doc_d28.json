@@ -1,0 +1,61 @@
+{
+  "ask_before": [
+    {
+      "question": "加班到几点之后才算加班，需要延长多久？",
+      "answer_status": "partial",
+      "record_id": "30ef4a2a-1e19-4dab-a1ae-fb5662320a18"
+    },
+    {
+      "question": "每月加班超过多少小时必须给现金补偿？",
+      "answer_status": "partial",
+      "record_id": "7a5860e3-1bfd-479b-bc48-d16d9df9fbe8"
+    }
+  ],
+  "before": {
+    "open_gaps": [
+      {
+        "id": "90856d39-7dd1-4056-a5ff-85ed2745b60c",
+        "question": "加班到几点之后才算加班,需要延长多久"
+      },
+      {
+        "id": "84ab2691-7418-4188-9c90-35d98fc18728",
+        "question": "加班到几点之后才算加班,需要延长多久"
+      },
+      {
+        "id": "60fc7a74-f692-435a-b8e8-e0c13ba41b41",
+        "question": "每月加班超过多少小时必须给现金补偿"
+      }
+    ],
+    "resolved_by": {
+      "experience_injected": 6,
+      "new_document": 8
+    },
+    "needs_review": [],
+    "documents": 12
+  },
+  "target_gap_ids": [
+    "84ab2691-7418-4188-9c90-35d98fc18728",
+    "60fc7a74-f692-435a-b8e8-e0c13ba41b41"
+  ],
+  "after_heldout": {
+    "open_gaps": [
+      {
+        "id": "90856d39-7dd1-4056-a5ff-85ed2745b60c",
+        "question": "加班到几点之后才算加班,需要延长多久"
+      },
+      {
+        "id": "84ab2691-7418-4188-9c90-35d98fc18728",
+        "question": "加班到几点之后才算加班,需要延长多久"
+      }
+    ],
+    "resolved_by": {
+      "experience_injected": 6,
+      "new_document": 9
+    },
+    "needs_review": [],
+    "documents": 13
+  },
+  "resolved_targets": [
+    "60fc7a74-f692-435a-b8e8-e0c13ba41b41"
+  ]
+}

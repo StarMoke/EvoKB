@@ -1,20 +1,24 @@
+import logging
 import re
 import shutil
 import uuid
 from pathlib import Path, PureWindowsPath
 from typing import List, Optional
 
-from fastapi import APIRouter, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, HTTPException, UploadFile
 from pydantic import BaseModel
 from sqlalchemy import func
 
 from app.config import settings
 from app.db.models import Document, KnowledgeBase
 from app.db.session import SessionLocal
+from app.docupdate.handlers import run_post_ingest_handlers
 from app.index.vector_store import get_vector_store
 from app.ingest.loader import ingest_document
 
 router = APIRouter(prefix="/api", tags=["knowledge_base"])
+
+logger = logging.getLogger(__name__)
 
 
 class CreateKBRequest(BaseModel):
@@ -78,8 +82,25 @@ def create_kb(req: CreateKBRequest):
         db.close()
 
 
+def _post_ingest_handlers(kb_id: str, doc_id: str) -> None:
+    """入库后处理（后台任务）：**独立 session**，吞掉一切异常。
+
+    不能用请求的 session：请求结束后它已关闭，后台任务拿到的是死会话。
+    也不能让异常冒出去：文档已经入库且可检索（既成事实），报错只会让用户
+    以为上传失败、重复上传同一份文档。
+    """
+    db = SessionLocal()
+    try:
+        stats = run_post_ingest_handlers(db, kb_id, doc_id)
+        logger.info("入库后处理完成：doc=%s stats=%s", doc_id, stats)
+    except Exception:  # noqa: BLE001
+        logger.exception("入库后处理失败（不影响上传）：kb=%s doc=%s", kb_id, doc_id)
+    finally:
+        db.close()
+
+
 @router.post("/kb/{kb_id}/documents")
-def upload_document(kb_id: str, file: UploadFile):
+def upload_document(kb_id: str, file: UploadFile, background_tasks: BackgroundTasks):
     """上传文档
 
     用普通 def 而不是 async def：下面全是同步的重活（读写文件、解析、向量化），
@@ -106,6 +127,10 @@ def upload_document(kb_id: str, file: UploadFile):
 
         # 写入向量库（统一路径：回写 vector_id、metadata 补 header_path）
         chunk_count = get_vector_store().add_document_chunks(kb_id, doc_id)
+
+        # 后处理放到响应之后：重问缺口是「每个缺口一次 LLM」，卡在上传里不可接受。
+        # 失败只记日志（见 _post_ingest_handlers），不影响本次上传结果。
+        background_tasks.add_task(_post_ingest_handlers, kb_id=kb_id, doc_id=doc_id)
 
         return {"document_id": doc_id, "status": "ready", "chunks": chunk_count}
     except Exception as e:

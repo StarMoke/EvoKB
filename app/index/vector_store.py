@@ -270,6 +270,23 @@ class VectorStore:
             merged.append(hit)
         return merged
 
+    # ---------- 经验集合专用检索（Day 28/29） ----------
+
+    def search_experiences(self, kb_id: str, query: str, top_k: int = 3) -> List[Dict]:
+        """只在经验集合里检索。**不混文档、不加权重**。
+
+        与 `search()` 的区别：`search()` 回答的是「回答问题该用什么资料」；
+        这里回答的是「有没有相关经验」，所以不做加权合并、也不截混合排序。
+        Day 28 用它给新 chunk 找对照经验，Day 29 的过时判断也会用。
+        """
+        collection = self.get_or_create_collection(kb_id, EXPERIENCES)
+        if collection.count() == 0:
+            return []
+        query_embedding = self.embeddings.embed_query(query)
+        return self._query_collection(
+            kb_id, EXPERIENCES, query_embedding, top_k, source="experience"
+        )
+
     def _fuse_with_lexical(
         self, kb_id: str, query: str, vector_hits: List[Dict], candidate_k: int
     ) -> List[Dict]:
