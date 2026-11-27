@@ -17,6 +17,9 @@ Step 5 直接把它贴进 devlog（没有录屏能力，用证据链代替视频
 用法：
     $env:HF_HUB_OFFLINE="1"; $env:TRANSFORMERS_OFFLINE="1"
     uv run python scripts/check_m5_loop.py
+
+    # 录屏：固定演示库（不会被下一次跑覆盖）+ 只做准备不进闭环
+    uv run python scripts/check_m5_loop.py --run-dir experiments/runs/day30_demo --prepare-only
 """
 
 from __future__ import annotations
@@ -29,7 +32,13 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-RUN = ROOT / "experiments/runs/day30_loop"
+
+# 支持 --run-dir / --prepare-only：录屏时需要「固定演示库 + 只做准备不进闭环」
+_PREPARE_ONLY = "--prepare-only" in sys.argv
+if "--run-dir" in sys.argv:
+    RUN = (ROOT / sys.argv[sys.argv.index("--run-dir") + 1]).resolve()
+else:
+    RUN = ROOT / "experiments/runs/day30_loop"
 sys.path.insert(0, str(ROOT))
 
 # ⚠️ 必须在 import app.* 之前设置（单例在导入时定型）
@@ -280,6 +289,12 @@ def main() -> int:
 
     evidence: dict = {}
     evidence["1_ingest"] = step1_ingest()
+    if _PREPARE_ONLY:
+        # 录屏用：只建库 + 入库，不进闭环。这样演示时才有「缺口 → 纠正」可演。
+        print(f"\n准备完成（--prepare-only）：{RUN.relative_to(ROOT)}")
+        print("接下来用同一组环境变量启动 API / Streamlit 即可录屏。")
+        return 0
+
     evidence["2_ask"] = step2_ask_gap()
     evidence["3_candidate"] = step3_correct(
         evidence["2_ask"]["record_id"], evidence["2_ask"]["gap_id"]

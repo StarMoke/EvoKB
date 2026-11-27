@@ -187,3 +187,51 @@ Day 30 要求现场演示「approve → 回灌 → 重问答对」，所以必�
   用环境变量指向各自目录 + 每组一个进程（单例限制，见 Step 3 脚注）；
 - 五组对照 + 分类型拦截率/误拦率/错误回灌率 + 覆盖率增长；
 - 先做「骨架 + A 组跑通」再扩到五组（避免一次写五份配置却都跑不通）。
+
+## 9. 录屏 TODO（延后到 Day 35 之后）
+
+> 决定：闭环演示的视频**不在今天录**。理由：Day 31–35 会动配置默认值（检索开关、prompt 版本）
+> 和实验脚本，现在录的画面到时候要重录；而 `m5-loop` tag 已经打上，视频属于**文档材料**不是验收门槛。
+
+### 9.1 已做的小加固（防延后丢状态）
+
+- `scripts/check_m5_loop.py` 支持 `--run-dir` 与 `--prepare-only`；
+- 已建好固定演示库（**未被清空**）：
+
+  ```
+  experiments/runs/day30_demo/        # 2 份 v1 入库（33 chunk），尚未提问/纠正/回灌
+  ```
+
+  它就是为了录屏准备的「开演前状态」：缺口还没建、经验还没回灌，镜头 2/3/4 才有东西可演。
+
+### 9.2 录屏前必须跑的三条自检
+
+```powershell
+uv run pytest -q                                     # 全绿
+uv run python scripts/check_m5_loop.py               # 10/10 PASS
+uv run python scripts/check_rebuild_equivalence.py   # 5/5 PASS
+```
+
+不全绿就先修，不录。
+
+### 9.3 录制清单（五镜头）
+
+1. 启动 API + Streamlit，指向 `experiments/runs/day30_demo`（环境变量见下）；
+2. 问答页问「加班到几点之后才算加班，需要延长多久？」→ 缺口徽章；
+3. 点「答错了」提交纠正 → 审核台看到候选 + 预审 `pass` → 通过；
+4. 侧栏「执行待处理回灌」→ 重问 → `full` + 引用「经验 #id · 审核人 · 时间」；
+5. 上传 `data/corpus/v2/HR-2024-003-请假考勤管理制度v2.md` → 审核台「待复核经验」
+   显示该经验 + 「N 个依据片段已变更」。
+
+启动命令：
+
+```powershell
+$env:DATABASE_URL="sqlite:///D:/evokb/experiments/runs/day30_demo/demo.db"
+$env:CHROMA_PATH="D:/evokb/experiments/runs/day30_demo/chroma"
+$env:UPLOAD_DIR="D:/evokb/experiments/runs/day30_demo/uploads"
+uv run uvicorn app.main:app --port 8017          # 另开窗口跑 streamlit
+```
+
+端口不要用 8000（`ui/client.py` 默认值），在审核台侧栏把「后端地址」改成 `http://127.0.0.1:8017`。
+
+录完把文件放到 `docs/videos/day30-loop.mp4`，在本节补一行路径即可。
