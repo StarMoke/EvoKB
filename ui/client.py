@@ -102,12 +102,15 @@ class EvoKBClient:
 
     def list_experiences(
         self, kb_id: str, status: str = "candidate", include_blocked: bool = False,
-        limit: int = 50, offset: int = 0,
+        needs_review: bool | None = None, limit: int = 50, offset: int = 0,
     ) -> Dict[str, Any]:
-        return self._request("GET", "/api/experiences", params={
+        params = {
             "kb_id": kb_id, "status": status,
             "include_blocked": include_blocked, "limit": limit, "offset": offset,
-        })
+        }
+        if needs_review is not None:
+            params["needs_review"] = needs_review
+        return self._request("GET", "/api/experiences", params=params)
 
     def get_experience(self, experience_id: str) -> Dict[str, Any]:
         return self._request("GET", f"/api/experiences/{experience_id}")
@@ -123,6 +126,22 @@ class EvoKBClient:
     ) -> Dict[str, Any]:
         return self._request(
             "POST", f"/api/experiences/{experience_id}/reject",
+            json={"operator": operator, "reason": reason},
+        )
+
+    def confirm_experience(self, experience_id: str, operator: str) -> Dict[str, Any]:
+        """待复核经验「维持 Verified」（Day 29）：只清 needs_review，不改状态。"""
+        return self._request(
+            "POST", f"/api/experiences/{experience_id}/confirm",
+            json={"operator": operator},
+        )
+
+    def deprecate_experience(
+        self, experience_id: str, operator: str, reason: str = ""
+    ) -> Dict[str, Any]:
+        """待复核经验「转 Deprecated」（Day 29）：走状态机 + 删经验向量。"""
+        return self._request(
+            "POST", f"/api/experiences/{experience_id}/deprecate",
             json={"operator": operator, "reason": reason},
         )
 

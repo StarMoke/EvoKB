@@ -282,6 +282,66 @@ def test_needs_review_experience_is_penalized(store):
     assert merged[-1]["merge_score"] == pytest.approx(0.768)  # 0.80 × 1.2 × 0.8
 
 
+def test_pending_review_chunk_is_not_retrieved(store):
+    """Day 29：标了 pending_review 的旧 chunk 必须退出检索。
+
+    锁两件事：
+    1. `where={"status":"active"}` 真的生效；
+    2. 打标时必须同步 Chroma metadata（只改 SQLite 的话过滤读不到，这条也会红）。
+    """
+    kb_id, doc_id = make_kb(store.session_factory)
+    store.add_document_chunks(kb_id, doc_id)
+
+    query = "一线城市员工级住宿标准 500 元 超标审批"
+    assert any("住宿" in h["content"] for h in store.search(kb_id, query, top_k=5))
+
+    db = store.session_factory()
+    target = (
+        db.query(Chunk)
+        .filter(Chunk.document_id == doc_id, Chunk.content.like("%住宿%"))
+        .first()
+    )
+    target_id = target.id
+    target.status = ChunkStatus.PENDING_REVIEW.value      # ① SQLite
+    db.commit()
+    db.close()
+    store.update_chunk_status(                            # ② Chroma metadata
+        kb_id, [target_id], ChunkStatus.PENDING_REVIEW.value
+    )
+
+    hits = store.search(kb_id, query, top_k=5)
+    assert hits, "其他 chunk 仍应可检索"
+    assert all(h["id"] != target_id for h in hits)
+
+    check = store.consistency_check(kb_id, verbose=False)
+    assert check["ok"] is True          # 比的是 active 数，不是总条数
+    assert check["chroma_stale"] >= 1   # 旧向量故意留着
+
+
+def test_db_only_status_change_does_not_affect_retrieval(store):
+    """说明性用例：只改 SQLite、不同步 metadata 时检索**仍会**命中。
+
+    这正是 `update_chunk_status()` 不能省的原因 —— 它防的是
+    「以为标完了、其实检索读的是另一份数据」这类假成功。
+    """
+    kb_id, doc_id = make_kb(store.session_factory)
+    store.add_document_chunks(kb_id, doc_id)
+
+    db = store.session_factory()
+    target = (
+        db.query(Chunk)
+        .filter(Chunk.document_id == doc_id, Chunk.content.like("%住宿%"))
+        .first()
+    )
+    target_id = target.id
+    target.status = ChunkStatus.PENDING_REVIEW.value
+    db.commit()
+    db.close()
+
+    hits = store.search(kb_id, "一线城市员工级住宿标准 500 元 超标审批", top_k=5)
+    assert any(h["id"] == target_id for h in hits)      # 没同步 metadata → 仍被检索到
+
+
 def test_search_includes_experiences_by_default(store):
     """Day 27：不显式传 include_experiences 时，默认就要查经验集合（走 config）。"""
     kb_id, doc_id = make_kb(store.session_factory)

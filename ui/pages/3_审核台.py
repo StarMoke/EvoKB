@@ -32,8 +32,109 @@ if _flash:
     _kind, _message = _flash
     {"success": st.success, "warning": st.warning, "error": st.error}[_kind](_message)
 
+def render_pending_review(client, kb_id: str, operator: str, limit: int) -> None:
+    """待复核经验（Day 29）：文档改版后「依据的片段变了」的 Verified 经验。
+
+    只做两件事：
+    - 维持 Verified（清 needs_review，不改状态）；
+    - 转 Deprecated（走状态机 + 从经验集合删除，不可撤销）。
+
+    为什么要在这里而不是直接改数据库：withdraw 需要写 status_changes 审计，
+    且必须同时改 Chroma metadata —— 手改漏一处，检索侧就会继续拿这条经验答题。
+    """
+    try:
+        listing = client.list_experiences(
+            kb_id, status="verified", needs_review=True,
+            include_blocked=True, limit=limit,
+        )
+    except ApiError as e:
+        st.error(str(e))
+        st.stop()
+
+    items = listing["items"]
+    st.caption(f"共 {listing['total']} 条经验待复核（依据的文档片段已变更）")
+    if not items:
+        st.info("没有待复核的经验。")
+        return
+
+    options = {i["experience_id"]: (i["title"] or "（无标题）") for i in items}
+    selected = st.selectbox(
+        "选择经验", list(options), format_func=options.get, key="pending_selected"
+    )
+
+    try:
+        packet = client.get_experience(selected)
+    except ApiError as e:
+        st.error(str(e))
+        st.stop()
+
+    st.subheader(packet["title"] or "（无标题）")
+    st.markdown(to_markdown(packet["content"]))
+    st.caption(
+        f"适用范围：{packet['scope'] or '未填'}｜"
+        f"审核人：{packet.get('verified_by') or '未知'}"
+    )
+
+    chunks = packet.get("related_chunks") or []
+    changed = [c for c in chunks if c.get("status") == "pending_review"]
+    if changed:
+        preview = "、".join((c.get("header_path") or c["chunk_id"][:8]) for c in changed)
+        st.warning(f"{len(changed)} 个依据片段已变更（待复核）：{preview}")
+    if chunks:
+        st.markdown("**关联文档片段**")
+        for chunk in chunks:
+            if chunk.get("missing"):
+                st.caption(chunk_missing_label(chunk["chunk_id"]))
+                continue
+            mark = "⚠️ 已变更" if chunk.get("status") == "pending_review" else "未变"
+            title = (
+                f"{mark} · {chunk.get('doc_name') or '未知文档'}"
+                f" · {chunk.get('header_path')}"
+            )
+            with st.expander(title):
+                st.markdown("> " + to_markdown(chunk.get("content", "")))
+
+    left, right = st.columns(2)
+    with left:
+        st.markdown("**维持 Verified（清掉待复核）**")
+        clicked = st.button(
+            "维持 Verified", key="confirm_keep", disabled=not bool(operator.strip())
+        )
+        if clicked:
+            try:
+                client.confirm_experience(selected, operator.strip())
+                st.session_state["review_flash"] = (
+                    "success", "已维持 Verified，待复核标记已清除。"
+                )
+                st.rerun()
+            except ApiError as e:
+                st.error(str(e))
+    with right:
+        st.markdown("**转为 Deprecated（不可撤销）**")
+        with st.form(key="deprecate_form"):
+            reason = st.text_input(
+                "过时原因（建议填写，会写日志）", key="deprecate_reason"
+            )
+            submitted = st.form_submit_button("转为 Deprecated")
+        if submitted:
+            if not operator.strip():
+                st.error("请先填写审核人。")
+            else:
+                try:
+                    client.deprecate_experience(
+                        selected, operator.strip(), reason.strip()
+                    )
+                    st.session_state["review_flash"] = (
+                        "warning", "已转为 Deprecated（已从经验集合删除）。"
+                    )
+                    st.rerun()
+                except ApiError as e:
+                    st.error(str(e))
+
+
 with st.sidebar:
     api_url = st.text_input("后端地址", value=default_api_url(), key="api_url")
+    mode = st.radio("模式", ["候选审核", "待复核经验"], key="review_mode")
     operator = st.text_input(
         "审核人", key="operator", placeholder="必填，会写进状态变更记录"
     )
@@ -59,6 +160,10 @@ if not kbs:
 
 kb_labels = {kb["kb_id"]: f"{kb['name']}（{kb['document_count']} 份文档）" for kb in kbs}
 kb_id = st.sidebar.selectbox("知识库", list(kb_labels), format_func=kb_labels.get, key="kb")
+
+if mode == "待复核经验":
+    render_pending_review(client, kb_id, operator, limit)
+    st.stop()
 
 try:
     listing = client.list_experiences(

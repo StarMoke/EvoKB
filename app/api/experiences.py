@@ -166,6 +166,7 @@ def list_experiences(
     kb_id: str,
     status: str = "candidate",
     include_blocked: bool = False,
+    needs_review: Optional[bool] = None,
     limit: int = 50,
     offset: int = 0,
 ):
@@ -193,11 +194,15 @@ def list_experiences(
 
     db = SessionLocal()
     try:
-        rows = (
-            db.query(Experience)
-            .filter(Experience.kb_id == kb_id, Experience.status == status_value)
-            .all()
+        rows_query = db.query(Experience).filter(
+            Experience.kb_id == kb_id, Experience.status == status_value
         )
+        if needs_review is not None:
+            # needs_review 是 Integer 0/1（SQLite 用整数模拟布尔）
+            rows_query = rows_query.filter(
+                Experience.needs_review == int(needs_review)
+            )
+        rows = rows_query.all()
 
         # 原问题批量取，避免 N+1（一页 50 条会变成 51 次查询）
         qa_ids = [r.qa_record_id for r in rows if r.qa_record_id]
@@ -261,6 +266,7 @@ class ChunkRef(BaseModel):
     doc_name: str = ""
     header_path: str = ""
     content: str = ""
+    status: str = ""      # active / pending_review / deprecated（Day 29 审核台标「已变更」）
     missing: bool = False   # 语料做过 drop_dup_docs / reingest，旧 chunk id 可能悬空
 
 
@@ -469,6 +475,7 @@ def build_review_packet(db, exp: Experience) -> ReviewPacket:
                     doc_name=doc_names.get(chunk.document_id, ""),
                     header_path=chunk.header_path or "",
                     content=chunk.content or "",
+                    status=chunk.status or "",
                 ))
                 chunk_meta[chunk.id] = (
                     doc_names.get(chunk.document_id, ""),
@@ -781,3 +788,114 @@ def reject_candidate(experience_id: str, req: RejectRequest):
         operator,
         reason=reason,
     )
+
+
+# ---------------------------------------------------------------- 待复核（Day 29）
+
+
+class ConfirmRequest(BaseModel):
+    operator: str
+
+
+class ConfirmResponse(BaseModel):
+    experience_id: str
+    status: str
+    needs_review: bool
+    operator: str
+
+
+class DeprecateRequest(BaseModel):
+    operator: str
+    reason: str = ""
+
+
+def _sync_experience_vector(db, exp: Experience, vector_store=None) -> None:
+    """把经验当前状态写成**向量 metadata**（needs_review / verified_by 等）。
+
+    Day 27 的降权与 prompt「待复核」标记读的都是经验集合的 metadata；
+    只改数据库的话，清掉 `needs_review` 之后检索侧仍然当它待复核。
+    """
+    from app.injection.worker import _experience_payload
+
+    if vector_store is None:
+        from app.index.vector_store import get_vector_store
+
+        vector_store = get_vector_store()
+    vector_store.upsert_experiences(exp.kb_id, [_experience_payload(exp)])
+
+
+@router.post("/experiences/{experience_id}/confirm", response_model=ConfirmResponse)
+def confirm_experience(experience_id: str, req: ConfirmRequest):
+    """人工复核后「维持 Verified」：只清 `needs_review`，**不改状态**。
+
+    清标记必须同步向量 metadata（否则检索侧仍在降权、prompt 仍标待复核）。
+    """
+    operator = _require_operator(req.operator)
+    db = SessionLocal()
+    try:
+        exp = db.query(Experience).filter(Experience.id == experience_id).first()
+        if exp is None:
+            raise HTTPException(
+                status_code=404, detail=f"没有找到经验条目：{experience_id}"
+            )
+        if exp.status != ExperienceStatus.VERIFIED.value:
+            raise HTTPException(
+                status_code=409,
+                detail=f"只有 verified 经验需要复核（当前 {exp.status}）",
+            )
+        exp.needs_review = 0
+        db.commit()
+        _sync_experience_vector(db, exp)
+        logger.info("维持 Verified（清待复核）：%s by %s", exp.id, operator)
+        return ConfirmResponse(
+            experience_id=exp.id,
+            status=exp.status,
+            needs_review=False,
+            operator=operator,
+        )
+    finally:
+        db.close()
+
+
+@router.post("/experiences/{experience_id}/deprecate", response_model=ReviewResponse)
+def deprecate_experience(experience_id: str, req: DeprecateRequest):
+    """人工判定「依据的文档已过时」→ verified 转 deprecated，并从经验集合删除。
+
+    必须走 `transition()`（Day 16 的唯一状态入口）：直接赋值会绕过白名单与
+    `status_changes` 审计。删向量也是必须的——留着的话检索还能命中已废弃经验。
+
+    已知缺口：`status_changes` 没有 reason 列，人工废弃的原因目前只进日志。
+    """
+    operator = _require_operator(req.operator)
+    reason = (req.reason or "").strip()
+    db = SessionLocal()
+    try:
+        exp = transition(
+            db,
+            experience_id,
+            ExperienceStatus.DEPRECATED,
+            Trigger.MANUAL_DEPRECATE,
+            operator,
+            commit=False,
+        )
+        db.commit()
+        from app.index.vector_store import get_vector_store
+
+        get_vector_store().delete_experiences(exp.kb_id, [exp.id])
+        logger.warning("人工废弃经验：%s by %s reason=%s", exp.id, operator, reason or "-")
+        return ReviewResponse(
+            experience_id=exp.id,
+            status=exp.status,
+            operator=operator,
+            trigger=Trigger.MANUAL_DEPRECATE.value,
+        )
+    except ExperienceNotFound:
+        raise HTTPException(
+            status_code=404, detail=f"没有找到经验条目：{experience_id}"
+        ) from None
+    except IllegalTransition as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    finally:
+        db.close()

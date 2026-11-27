@@ -28,6 +28,7 @@ class Trigger(str, Enum):
     REJECT = "reject"                    # 人工驳回
     DOCUMENT_UPDATE = "document_update"  # 文档变化触发待复核 / 过时（Day 29）
     SYSTEM = "system"                    # 系统自动（Day 26 回灌时废弃旧经验）
+    MANUAL_DEPRECATE = "manual_deprecate"  # Day 29 审核台人工判定「依据已过时」
 
 class PreReviewStatus(str, Enum):
     """预审状态"""

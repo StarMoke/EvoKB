@@ -179,6 +179,98 @@ def test_reject_writes_row_and_log(db):
     assert changes[0].operator == "bob"
 
 
+# ---------- 待复核（Day 29）----------
+
+
+class FakeExperienceStore:
+    def __init__(self):
+        self.upserted = []
+        self.deleted = []
+
+    def upsert_experiences(self, kb_id, items):
+        self.upserted.extend(items)
+        return [i["id"] for i in items]
+
+    def delete_experiences(self, kb_id, ids):
+        self.deleted.extend(ids)
+        return len(ids)
+
+
+def list_experiences(**params):
+    return client.get("/api/experiences", params={"kb_id": "kb1", **params})
+
+
+def test_list_can_filter_needs_review(db):
+    """Day 29：审核台「待复核」标签页靠这个参数取数。"""
+    make_candidate(db, "e_review", status="verified", needs_review=1)
+    make_candidate(db, "e_ok", status="verified", needs_review=0)
+
+    body = list_experiences(status="verified", needs_review="true").json()
+
+    assert [i["experience_id"] for i in body["items"]] == ["e_review"]
+    assert body["items"][0]["needs_review"] is True
+
+
+def test_confirm_clears_flag_and_syncs_vector(db, monkeypatch):
+    """维持 Verified：清 needs_review 并重写向量 metadata（不清 metadata 则降权仍在）。"""
+    store = FakeExperienceStore()
+    monkeypatch.setattr(
+        experiences_module, "get_vector_store", lambda: store, raising=False
+    )
+    monkeypatch.setattr(
+        "app.index.vector_store.get_vector_store", lambda: store
+    )
+    make_candidate(db, status="verified", needs_review=1)
+
+    resp = client.post("/api/experiences/e1/confirm", json={"operator": "alice"})
+
+    assert resp.status_code == 200
+    assert resp.json()["needs_review"] is False
+    assert exp_row(db).needs_review == 0
+    assert exp_row(db).status == "verified"          # 清标记不改状态
+    assert store.upserted[0]["metadata"]["needs_review"] is False
+
+
+def test_confirm_rejects_non_verified(db):
+    make_candidate(db)                                # candidate
+    resp = client.post("/api/experiences/e1/confirm", json={"operator": "alice"})
+    assert resp.status_code == 409
+
+
+def test_deprecate_transitions_and_deletes_vector(db, monkeypatch):
+    """转 Deprecated：走状态机（留审计）+ 删经验向量（否则检索还能命中）。"""
+    store = FakeExperienceStore()
+    monkeypatch.setattr(
+        "app.index.vector_store.get_vector_store", lambda: store
+    )
+    make_candidate(db, status="verified", needs_review=1)
+
+    resp = client.post(
+        "/api/experiences/e1/deprecate",
+        json={"operator": "alice", "reason": "住宿标准已改版"},
+    )
+
+    assert resp.status_code == 200
+    assert resp.json()["status"] == "deprecated"
+    assert resp.json()["trigger"] == "manual_deprecate"
+
+    row = exp_row(db)
+    assert row.status == "deprecated"
+    assert row.deprecated_at
+
+    changes = logs(db)
+    assert changes[0].trigger == "manual_deprecate"
+    assert store.deleted == ["e1"]
+
+
+def test_deprecate_rejects_candidate(db):
+    make_candidate(db)                                # candidate → deprecated 非法
+    resp = client.post(
+        "/api/experiences/e1/deprecate", json={"operator": "alice"}
+    )
+    assert resp.status_code == 409
+
+
 def test_approve_allows_conflict_relation(db):
     """relation=conflict 不拦（旧经验的废弃是 Day 26 的事），但审核台会提示。"""
     make_candidate(db, relation="conflict", target_experience_id=None)

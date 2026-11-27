@@ -345,7 +345,8 @@ def test_aggregate_isolates_handler_failures(factory, db, monkeypatch):
 
     monkeypatch.setattr(h, "recheck_gaps_for_new_doc", boom)
     monkeypatch.setattr(h, "trigger_stale_check",
-                        lambda db_, kb, doc: calls.update(kb=kb, doc=doc))
+                        lambda db_, kb, doc, **kw: calls.update(kb=kb, doc=doc)
+                        or {"skipped": "first_version"})
 
     stats = h.run_post_ingest_handlers(
         db, KB, DOC,
@@ -356,6 +357,6 @@ def test_aggregate_isolates_handler_failures(factory, db, monkeypatch):
 
     assert stats["gaps"] == {"error": "failed"}
     assert stats["conflicts"]["flagged"] == 1     # 处理器 2 不受处理器 1 影响
-    assert stats["stale_check"] == "called"
+    assert stats["stale_check"] == {"skipped": "first_version"}
     assert calls == {"kb": KB, "doc": DOC}        # 处理器 3 真被调用（Day 29 的接缝）
     assert exp_row(factory).needs_review == 1

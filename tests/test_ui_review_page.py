@@ -77,6 +77,9 @@ def backend(monkeypatch):
         "packet": PACKET,
         "approve_calls": [],
         "reject_calls": [],
+        "confirm_calls": [],
+        "deprecate_calls": [],
+        "pending_body": body([]),
         "list_error": None,
         "packet_error": None,
         "approve_error": None,
@@ -89,9 +92,12 @@ def backend(monkeypatch):
         return state["kbs"]
 
     def list_experiences(self, kb_id, status="candidate", include_blocked=False,
-                         limit=50, offset=0):
+                         needs_review=None, limit=50, offset=0):
         state["list_params"] = (kb_id, status, include_blocked, limit, offset)
-        return state["body"]
+        state["list_needs_review"] = needs_review
+        if needs_review is None:
+            return state["body"]
+        return state["pending_body"]
 
     def get_experience(self, experience_id):
         if state["packet_error"]:
@@ -112,11 +118,23 @@ def backend(monkeypatch):
         return {"experience_id": experience_id, "status": "rejected",
                 "operator": operator, "trigger": "reject", "reject_reason": reason}
 
+    def confirm_experience(self, experience_id, operator):
+        state["confirm_calls"].append((experience_id, operator))
+        return {"experience_id": experience_id, "status": "verified",
+                "needs_review": False, "operator": operator}
+
+    def deprecate_experience(self, experience_id, operator, reason=""):
+        state["deprecate_calls"].append((experience_id, operator, reason))
+        return {"experience_id": experience_id, "status": "deprecated",
+                "operator": operator, "trigger": "manual_deprecate"}
+
     monkeypatch.setattr(EvoKBClient, "list_kbs", list_kbs)
     monkeypatch.setattr(EvoKBClient, "list_experiences", list_experiences)
     monkeypatch.setattr(EvoKBClient, "get_experience", get_experience)
     monkeypatch.setattr(EvoKBClient, "approve_experience", approve_experience)
     monkeypatch.setattr(EvoKBClient, "reject_experience", reject_experience)
+    monkeypatch.setattr(EvoKBClient, "confirm_experience", confirm_experience)
+    monkeypatch.setattr(EvoKBClient, "deprecate_experience", deprecate_experience)
     monkeypatch.delenv("EVOKB_API_URL", raising=False)
     return state
 
@@ -285,6 +303,59 @@ def test_degraded_chunks_are_warned(backend):
     }
     at = run_page()
     assert any("2 段" in w.value for w in at.warning)
+
+
+# ---------- 待复核经验（Day 29）----------
+
+
+def pending_packet(**over):
+    return {
+        **PACKET,
+        "status": "verified",
+        "needs_review": True,
+        "verified_by": "alice",
+        "related_chunks": [
+            {"chunk_id": "c1", "doc_name": "HR-2024-001", "header_path": "第三章 住宿标准",
+             "content": "一线城市 500 元/晚", "status": "pending_review", "missing": False},
+            {"chunk_id": "c2", "doc_name": "HR-2024-001", "header_path": "第四章 补贴",
+             "content": "餐补 100 元", "status": "active", "missing": False},
+        ],
+        **over,
+    }
+
+
+def open_pending_mode(backend):
+    backend["pending_body"] = body([
+        {**ITEM, "status": "verified", "needs_review": True, "title": "一线城市住宿（待复核）"}
+    ])
+    backend["packet"] = pending_packet()
+    at = run_page()
+    at.sidebar.radio(key="review_mode").set_value("待复核经验").run()
+    return at
+
+
+def test_pending_mode_lists_and_marks_changed_chunks(backend):
+    """待复核标签页：只列 needs_review 的 verified 经验，并标出「已变更」的片段。"""
+    at = open_pending_mode(backend)
+
+    assert not at.exception
+    assert backend["list_needs_review"] is True
+    assert at.selectbox(key="pending_selected").options == ["一线城市住宿（待复核）"]
+    warning = " ".join(w.value for w in at.warning)
+    assert "1 个依据片段已变更" in warning
+    assert "第三章 住宿标准" in warning
+    # 保留「维持 / 废弃」两个入口
+    assert any(b.label == "维持 Verified" for b in at.button)
+
+
+def test_pending_mode_confirm_calls_backend(backend):
+    at = open_pending_mode(backend)
+    at.sidebar.text_input(key="operator").set_value("alice").run()
+
+    keep = [b for b in at.button if b.label == "维持 Verified"][0]
+    keep.click().run()
+
+    assert backend["confirm_calls"] == [("e1", "alice")]
 
 
 # ---------- 审核人必填 ----------

@@ -25,7 +25,8 @@ import logging
 from typing import Any, Callable, Dict, List, Optional
 
 from app.db.enums import ChunkStatus, GapStatus
-from app.db.models import Chunk, Experience, KnowledgeGap
+from app.db.models import Chunk, Document, Experience, KnowledgeGap
+from app.docupdate.versioning import find_changed_chunks, flag_related_experiences
 from app.prereview.conflict import STATUS_CONFLICT, detect_conflict
 
 logger = logging.getLogger(__name__)
@@ -258,13 +259,90 @@ def check_new_chunks_against_experiences(
 # ---------- 处理器 3：过时判断（Day 29 实现） ----------
 
 
-def trigger_stale_check(db, kb_id: str, doc_id: str) -> None:
-    """处理器 3：文档更新 → 过时判断（§4.7，Day 29 实现）。
+def trigger_stale_check(
+    db, kb_id: str, doc_id: str, vector_store=None
+) -> Dict[str, Any]:
+    """处理器 3：文档改版 → 只把「内容真的变了」的旧 chunk 关联经验标待复核（§4.7）。
 
-    本日只留**接口与调用链**：Day 29 在这里补「与本文档 chunk 关联的经验置 needs_review」。
-    参数固定为 (db, kb_id, doc_id)，Day 29 直接填函数体、不用改签名与调用方。
+    流程：
+    1. 取本文档的 `doc_key` / `version`；`version <= 1` → 首次上传，什么都不做；
+    2. 找 `version - 1` 的上一版（**按 version 找，不按时间**：同一 doc_key 重传多次时
+       按 created_at 取「上一个」会取错）；
+    3. 两版 active chunk 按 `(doc_key, header_path, 小节内序号)` 对齐比 `content_hash`；
+    4. 变了 / 被删的旧 chunk → `pending_review`（SQLite **+** Chroma metadata）；
+    5. 这些 chunk 关联的经验 → `needs_review=1`（并同步经验向量）。
+
+    返回统计，便于日志与验收对照 MANIFEST。
     """
-    logger.info("过时判断未实现（Day 29）：kb=%s doc=%s", kb_id, doc_id)
+    if vector_store is None:
+        from app.index.vector_store import get_vector_store
+
+        vector_store = get_vector_store()
+
+    doc = db.query(Document).filter(Document.id == doc_id).first()
+    if doc is None:
+        logger.warning("过时判断跳过：文档不存在 %s", doc_id)
+        return {"skipped": "no_document"}
+    if not doc.doc_key:
+        logger.info("过时判断跳过：文档没有 doc_key（无法跨版本对齐）%s", doc_id)
+        return {"skipped": "no_doc_key"}
+    if (doc.version or 1) <= 1:
+        return {"skipped": "first_version"}
+
+    previous = (
+        db.query(Document)
+        .filter(
+            Document.kb_id == kb_id,
+            Document.doc_key == doc.doc_key,
+            Document.version == doc.version - 1,
+        )
+        .first()
+    )
+    if previous is None:
+        logger.warning(
+            "过时判断跳过：找不到上一版 doc_key=%s version=%s",
+            doc.doc_key, doc.version - 1,
+        )
+        return {"skipped": "no_previous_version"}
+
+    def _active_chunks(document_id):
+        return (
+            db.query(Chunk)
+            .filter(
+                Chunk.document_id == document_id,
+                Chunk.status == ChunkStatus.ACTIVE.value,
+            )
+            .order_by(Chunk.sequence.asc())
+            .all()
+        )
+
+    result = find_changed_chunks(
+        _active_chunks(previous.id), _active_chunks(doc.id), doc.doc_key
+    )
+
+    changed_ids = []
+    for item in result["changed"]:
+        old = item["chunk"]
+        old.status = ChunkStatus.PENDING_REVIEW.value
+        changed_ids.append(old.id)
+    if changed_ids:
+        db.commit()
+        # metadata 同步：检索的 where 过滤读的是 Chroma，不是 SQLite
+        vector_store.update_chunk_status(
+            kb_id, changed_ids, ChunkStatus.PENDING_REVIEW.value
+        )
+
+    flagged = flag_related_experiences(db, vector_store, kb_id, changed_ids)
+    stats = {
+        "version": doc.version,
+        "changed_chunks": len(changed_ids),
+        "unchanged": result["unchanged"],
+        "added": result["added"],
+        "experiences_flagged": len(flagged["flagged"]),
+        "experiences_already_flagged": flagged["skipped_already"],
+    }
+    logger.info("过时判断完成：doc=%s stats=%s", doc_id, stats)
+    return stats
 
 
 # ---------- 总装 ----------
@@ -281,6 +359,12 @@ def run_post_ingest_handlers(
     """
     stats: Dict[str, Any] = {}
 
+    # 三个处理器共用同一个 vector_store：它构造时会加载嵌入模型，不能每个处理器各建一个
+    if vector_store is None:
+        from app.index.vector_store import get_vector_store
+
+        vector_store = get_vector_store()
+
     try:
         stats["gaps"] = recheck_gaps_for_new_doc(db, kb_id, ask=ask)
     except Exception:  # noqa: BLE001
@@ -296,8 +380,9 @@ def run_post_ingest_handlers(
         stats["conflicts"] = {"error": "failed"}
 
     try:
-        trigger_stale_check(db, kb_id, doc_id)
-        stats["stale_check"] = "called"
+        stats["stale_check"] = trigger_stale_check(
+            db, kb_id, doc_id, vector_store=vector_store
+        )
     except Exception:  # noqa: BLE001
         logger.exception("处理器 3（过时判断）失败：kb=%s doc=%s", kb_id, doc_id)
         stats["stale_check"] = "failed"

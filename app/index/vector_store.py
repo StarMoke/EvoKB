@@ -166,6 +166,35 @@ class VectorStore:
         self.get_or_create_collection(kb_id, EXPERIENCES).delete(ids=ids)
         return len(ids)
 
+    # ---------- 文档 chunk 状态（Day 29） ----------
+
+    def update_chunk_status(self, kb_id: str, chunk_ids: List[str], status: str) -> int:
+        """只改文档集合里这些 chunk 的 metadata.status，**不重算向量**。
+
+        Day 29 把旧版 chunk 标成 `pending_review` 时必须调用它：检索时的
+        `where={"status":"active"}` 读的是 Chroma metadata，只改 SQLite 的话
+        旧内容照样进 prompt（新旧两版同时出现，比不标更糟）。
+
+        Chroma 的 `update` 会**整体替换** metadata，所以先取原 metadata 再合并，
+        避免把 document_id / header_path / sequence 冲掉。
+        """
+        ids = [i for i in chunk_ids if i]
+        if not ids:
+            return 0
+        collection = self.get_or_create_collection(kb_id, DOCUMENTS)
+        got = collection.get(ids=ids, include=["metadatas"])
+        found_ids = got.get("ids") or []
+        metadatas = got.get("metadatas") or []
+        update_ids, update_metas = [], []
+        for i, cid in enumerate(found_ids):
+            meta = dict(metadatas[i] or {}) if i < len(metadatas) else {}
+            meta["status"] = status
+            update_ids.append(cid)
+            update_metas.append(meta)
+        if update_ids:
+            collection.update(ids=update_ids, metadatas=update_metas)
+        return len(update_ids)
+
     # ---------- 检索 ----------
 
     def search(
@@ -203,7 +232,14 @@ class VectorStore:
         candidate_k = max(top_k * 3, 10)
 
         doc_hits = self._query_collection(
-            kb_id, DOCUMENTS, query_embedding, candidate_k, source="document"
+            kb_id,
+            DOCUMENTS,
+            query_embedding,
+            candidate_k,
+            source="document",
+            # Day 29：pending_review 的旧 chunk 还在集合里（不删，便于人工判「其实没过时」），
+            # 但必须退出检索，否则新旧两版内容会同时进 prompt
+            where={"status": ChunkStatus.ACTIVE.value},
         )
 
         if hybrid:
@@ -390,7 +426,13 @@ class VectorStore:
             db.close()
 
     def _query_collection(
-        self, kb_id: str, collection_type: str, query_embedding, top_k: int, source: str
+        self,
+        kb_id: str,
+        collection_type: str,
+        query_embedding,
+        top_k: int,
+        source: str,
+        where: Optional[Dict] = None,
     ) -> List[Dict]:
         collection = self.get_or_create_collection(kb_id, collection_type)
         total = collection.count()
@@ -400,6 +442,7 @@ class VectorStore:
         raw = collection.query(
             query_embeddings=[query_embedding],
             n_results=min(top_k, total),
+            **({"where": where} if where else {}),
         )
 
         out = []
@@ -463,9 +506,13 @@ class VectorStore:
             db.close()
 
     def consistency_check(self, kb_id: str, verbose: bool = True) -> Dict:
-        """检查 SQLite 与 Chroma 是否一致
+        """检查 SQLite 与 Chroma 是否一致。
 
-        返回 {"sqlite", "chroma", "ok"}；ok 表示两边条数相同且 vector_id 都已回写。
+        返回 `{"sqlite", "chroma", "chroma_stale", "ok"}`：
+        - 比的是**active 数**，不是总条数：Day 29 起旧版 chunk 的向量会故意留着
+          （不删，便于人工判「其实没过时」），总条数天然大于 active 数；
+        - `chroma_stale` = 有向量但已不是 active 的条数，**大于 0 是预期**，
+          但值得在重建/排查时看见。
         """
         db = SessionLocal()
         try:
@@ -483,21 +530,26 @@ class VectorStore:
 
         sqlite_count = len(rows)
         missing_vector_id = sum(1 for _, vid in rows if not vid)
-        chroma_count = self.collection_count(kb_id, DOCUMENTS)
+        collection = self.get_or_create_collection(kb_id, DOCUMENTS)
+        chroma_total = collection.count()
+        active = collection.get(where={"status": ChunkStatus.ACTIVE.value}, include=[])
+        chroma_active = len(active.get("ids") or [])
+        chroma_stale = chroma_total - chroma_active
 
-        ok = sqlite_count == chroma_count and missing_vector_id == 0
+        ok = sqlite_count == chroma_active and missing_vector_id == 0
 
         if verbose:
             mark = "✓ PASS" if ok else "✗ FAIL"
             print(
                 f"[Consistency] {kb_id}: "
-                f"sqlite={sqlite_count} chroma={chroma_count} "
-                f"missing_vector_id={missing_vector_id} - {mark}"
+                f"sqlite={sqlite_count} chroma_active={chroma_active} "
+                f"chroma_stale={chroma_stale} missing_vector_id={missing_vector_id} - {mark}"
             )
 
         return {
             "sqlite": sqlite_count,
-            "chroma": chroma_count,
+            "chroma": chroma_active,
+            "chroma_stale": chroma_stale,
             "missing_vector_id": missing_vector_id,
             "ok": ok,
         }
