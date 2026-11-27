@@ -142,6 +142,15 @@ with st.sidebar:
         "显示被预审拦截的（block）", value=False, key="include_blocked"
     )
     limit = st.slider("每页候选数", min_value=1, max_value=200, value=50, key="limit")
+    st.divider()
+    st.caption("回灌任务")
+    if st.button("执行待处理回灌", key="run_injection"):
+        try:
+            stats = EvoKBClient(api_url).run_injection_tasks()
+            st.session_state["review_flash"] = ("success", f"回灌完成：{stats['stats']}")
+            st.rerun()
+        except ApiError as e:
+            st.error(str(e))
 
 client = EvoKBClient(api_url)
 operator_ready = bool(operator.strip())

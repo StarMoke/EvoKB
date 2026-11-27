@@ -464,8 +464,16 @@ class VectorStore:
 
     # ---------- 重建与一致性 ----------
 
-    def rebuild_index(self, kb_id: str) -> int:
-        """清空某知识库的向量集合，从 SQLite 全量重建（返回重建条数）"""
+    def rebuild_index(self, kb_id: str, include_experiences: bool = True) -> int:
+        """清空某知识库的向量集合并从 SQLite 全量重建（返回重建的 chunk 条数）。
+
+        `include_experiences=True`（默认）：文档集重建后，把 `verified` 经验也从 SQLite
+        重灌回经验集合。这是「SQLite 是唯一事实源」的题中之义 —— 删了应该能重建。
+
+        为什么以前漏了：`drop_collections(kb_id)` 会把 documents 与 experiences **两个
+        集合一起删**，而重建只写了 chunk。结果 verified 经验在检索里消失，
+        「重建后回答不变」必然失败，且症状像「重建破坏了数据」。
+        """
         db = SessionLocal()
         try:
             chunks = (
@@ -501,9 +509,36 @@ class VectorStore:
                     c.vector_id = c.id
                 db.commit()
 
+            if include_experiences:
+                self._rebuild_experiences(db, kb_id)
+
             return len(payload)
         finally:
             db.close()
+
+    def _rebuild_experiences(self, db, kb_id: str) -> int:
+        """把该库所有 verified 经验重灌回经验集合，返回条数。
+
+        与正常回灌走同一份 payload 生成逻辑（`injection.worker._experience_payload`），
+        避免「重建出来的经验」与「回灌进去的经验」metadata 不一致
+        （`needs_review` / `verified_by` / `verified_at` 都在里面）。
+        """
+        from app.db.enums import ExperienceStatus
+        from app.db.models import Experience
+        from app.injection.worker import _experience_payload
+
+        experiences = (
+            db.query(Experience)
+            .filter(
+                Experience.kb_id == kb_id,
+                Experience.status == ExperienceStatus.VERIFIED.value,
+            )
+            .all()
+        )
+        payload = [_experience_payload(exp) for exp in experiences]
+        if payload:
+            self.upsert_experiences(kb_id, payload)
+        return len(payload)
 
     def consistency_check(self, kb_id: str, verbose: bool = True) -> Dict:
         """检查 SQLite 与 Chroma 是否一致。

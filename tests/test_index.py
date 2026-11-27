@@ -14,7 +14,7 @@ import uuid
 import pytest
 
 from app.db.enums import ChunkStatus, DocumentStatus
-from app.db.models import Base, Chunk, Document, KnowledgeBase
+from app.db.models import Base, Chunk, Document, Experience, KnowledgeBase
 from app.index import vector_store as vs_module
 
 
@@ -204,6 +204,52 @@ def test_rebuild_restores_search_results(store, tmp_path):
 
     after = {q: [h["id"] for h in store.search(kb_id, q, top_k=3)] for q in queries}
     assert before == after
+
+
+def test_rebuild_restores_experiences(store):
+    """Day 30：重建文档集合后，verified 经验必须从 SQLite 重灌回来。
+
+    锁的是 `drop_collections()` 把经验一起删掉之后的补救；
+    删掉 `_rebuild_experiences` 调用这条会红。
+    """
+    kb_id, doc_id = make_kb(store.session_factory)
+    store.add_document_chunks(kb_id, doc_id)
+
+    db = store.session_factory()
+    db.add(Experience(id="exp-1", kb_id=kb_id, title="住宿", content="一线城市 600 元/晚",
+                      status="verified", needs_review=1, verified_by="alice",
+                      verified_at="2026-11-25T00:00:00+00:00"))
+    db.commit()
+    db.close()
+    store.upsert_experiences(kb_id, [{
+        "id": "exp-1",
+        "content": "住宿 一线城市 600 元/晚",
+        "metadata": {"type": "experience", "experience_id": "exp-1",
+                     "needs_review": True, "verified_by": "alice",
+                     "verified_at": "2026-11-25T00:00:00+00:00"},
+    }])
+
+    assert store.collection_count(kb_id, "experiences") == 1
+    store.rebuild_index(kb_id)
+
+    assert store.collection_count(kb_id, "experiences") == 1        # 没被清掉
+    hits = store.search_experiences(kb_id, "住宿标准", top_k=3)
+    assert hits and hits[0]["id"] == "exp-1"
+    assert hits[0]["metadata"]["needs_review"] is True              # metadata 也回来了
+
+
+def test_rebuild_can_skip_experiences(store):
+    """`include_experiences=False` 时只重建文档集合（Day 31 搭实验库可能要用）。"""
+    kb_id, doc_id = make_kb(store.session_factory)
+    store.add_document_chunks(kb_id, doc_id)
+    store.upsert_experiences(kb_id, [{
+        "id": "exp-1", "content": "住宿", "metadata": {"experience_id": "exp-1"},
+    }])
+
+    store.rebuild_index(kb_id, include_experiences=False)
+
+    assert store.collection_count(kb_id, "experiences") == 0
+    assert store.collection_count(kb_id) == 4
 
 
 def test_rebuild_skips_deprecated_chunks(store):

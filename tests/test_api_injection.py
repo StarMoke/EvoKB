@@ -87,3 +87,21 @@ def test_unknown_status_is_400(db):
 def test_limit_bounds(db):
     assert fetch(limit=0).status_code == 400
     assert fetch(limit=500).status_code == 400
+
+
+def test_run_pending_tasks_calls_worker(db, monkeypatch):
+    """Day 30：在本进程里跑回灌（解决 Chroma 跨进程不可见，演示用）。"""
+    from app.injection import worker
+
+    seen = {}
+
+    def fake_process(session_factory=None):
+        seen["factory"] = session_factory
+        return {"done": 1, "skipped": 0, "retry": 0, "failed": 0}
+
+    monkeypatch.setattr(worker, "process_pending_tasks", fake_process)
+
+    body = client.post("/api/injection-tasks/run").json()
+
+    assert body["stats"]["done"] == 1
+    assert seen["factory"] is not None      # 传了 session_factory（否则会用默认的）

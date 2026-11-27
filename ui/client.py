@@ -129,6 +129,10 @@ class EvoKBClient:
             json={"operator": operator, "reason": reason},
         )
 
+    def run_injection_tasks(self) -> Dict[str, Any]:
+        """在本进程里把 pending 回灌任务跑完（Day 30）。写完立即可检索。"""
+        return self._request("POST", "/api/injection-tasks/run")
+
     def confirm_experience(self, experience_id: str, operator: str) -> Dict[str, Any]:
         """待复核经验「维持 Verified」（Day 29）：只清 needs_review，不改状态。"""
         return self._request(

@@ -37,12 +37,16 @@ def rebuild_all_indices():
         for kb in kbs:
             print(f"--- Rebuilding KB: {kb.name} ({kb.id}) ---")
             try:
-                vs.rebuild_index(kb.id)
-                is_ok = vs.consistency_check(kb.id)
-                if is_ok:
-                    print(f"✓ {kb.name} rebuild OK\n")
+                rebuilt = vs.rebuild_index(kb.id)
+                check = vs.consistency_check(kb.id)      # Day 29 起返回 dict
+                experiences = vs.collection_count(kb.id, "experiences")
+                if check["ok"]:
+                    print(
+                        f"✓ {kb.name} rebuild OK：chunk {rebuilt}"
+                        f"｜经验 {experiences}｜stale {check['chroma_stale']}\n"
+                    )
                 else:
-                    print(f"✗ {kb.name} consistency check FAILED\n")
+                    print(f"✗ {kb.name} consistency check FAILED：{check}\n")
             except Exception as e:
                 print(f"✗ Error rebuilding {kb.name}: {e}\n")
 

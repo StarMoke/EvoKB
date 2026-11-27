@@ -1,0 +1,101 @@
+{
+  "kb_id": "kb-day30-loop",
+  "checks": {
+    "gap_was_gap": true,
+    "candidate_created": true,
+    "approved": true,
+    "task_enqueued": true,
+    "injected": true,
+    "gap_resolved": true,
+    "reask_full": true,
+    "reask_cites_experience": true,
+    "v2_changed_chunks": true,
+    "experience_flagged": true
+  },
+  "evidence": {
+    "1_ingest": {
+      "documents": 2,
+      "chunks": 33
+    },
+    "2_ask": {
+      "question": "加班到几点之后才算加班，需要延长多久？",
+      "answer_status": "none",
+      "record_id": "e798ddf4-d5b5-4fe6-9958-e48e6f995977",
+      "gap_id": "c8db3f16-591f-4b04-bf97-8e9a236135c9",
+      "gap_status": "open",
+      "retrieved_chunks": 0
+    },
+    "3_candidate": {
+      "experience_id": "fc4d2028-3ca4-4ba9-89e7-771dafb09420",
+      "created": true,
+      "relation": "new",
+      "pre_review_status": "pass",
+      "pre_review_reason": "未发现与文档矛盾，证据核对通过",
+      "related_chunks": 5
+    },
+    "4_approve": {
+      "status": "verified",
+      "task_key": "fc4d2028-3ca4-4ba9-89e7-771dafb09420:1",
+      "task_status": "pending",
+      "task_status_from_db": "pending"
+    },
+    "5_inject": {
+      "stats": {
+        "done": 1,
+        "skipped": 0,
+        "retry": 0,
+        "failed": 0
+      },
+      "experience_vectors": 1,
+      "gap": {
+        "status": "resolved",
+        "resolved_by": "experience_injected"
+      }
+    },
+    "6_reask": {
+      "answer_status": "full",
+      "sources": [
+        "experience"
+      ],
+      "experience_ids": [
+        "fc4d2028-3ca4-4ba9-89e7-771dafb09420"
+      ],
+      "answer": "晚间 18:00 后延长超过 2 小时视为加班；早上 9:00 前提前超过 1 小时也算加班 [1]（经验）。"
+    },
+    "7_v2": {
+      "doc_version": 2,
+      "chunks": 14,
+      "stats": {
+        "gaps": {
+          "resolved": 0,
+          "still_open": 0,
+          "total": 0
+        },
+        "conflicts": {
+          "checked": 8,
+          "flagged": 0,
+          "skipped": 0
+        },
+        "stale_check": {
+          "version": 2,
+          "changed_chunks": 7,
+          "unchanged": 7,
+          "added": 1,
+          "experiences_flagged": 1,
+          "experiences_already_flagged": 0
+        }
+      }
+    },
+    "8_pending": {
+      "needs_review": 1,
+      "status": "verified",
+      "related_chunks": [
+        "ee90a32a-7fd4-48df-aabe-702b4dcc1895",
+        "a382829c-9236-438c-bed7-84eb6be6e57a",
+        "b251f17b-c025-4070-8153-88a6eb8b2a25",
+        "cfacf19f-b354-42e6-b38a-a24fdc45163d",
+        "5c388654-f107-4c22-a44f-e5308bb23bcc"
+      ]
+    }
+  }
+}

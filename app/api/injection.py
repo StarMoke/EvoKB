@@ -34,6 +34,28 @@ class InjectionTaskListResponse(BaseModel):
     total: int
 
 
+class RunPendingResponse(BaseModel):
+    stats: dict
+
+
+@router.post("/injection-tasks/run", response_model=RunPendingResponse)
+def run_pending_tasks():
+    """在当前应用进程里把 pending 回灌任务跑一遍（Day 30，演示/运维用）。
+
+    为什么需要它：Chroma 的 HNSW 索引是**进程内缓存**（ADR 0012 后果 2）。
+    独立进程跑 `scripts/run_injection_worker.py` 写入的经验，常驻 API 进程看不到，
+    必须重启 API 才能检索到。这个端点让回灌在**同一进程**里发生，写完立即可检索。
+
+    同步执行、会阻塞（每条任务含嵌入 + 可能的缺口重问）：演示/少量积压用它；
+    批量回灌仍用独立 worker，避免长时间占住 web 进程。
+    """
+    from app.db.session import SessionLocal
+    from app.injection.worker import process_pending_tasks
+
+    stats = process_pending_tasks(session_factory=SessionLocal)
+    return RunPendingResponse(stats=stats)
+
+
 @router.get("/injection-tasks", response_model=InjectionTaskListResponse)
 def list_injection_tasks(
     kb_id: Optional[str] = None,
