@@ -1,5 +1,6 @@
 import logging
 from pathlib import Path
+from typing import Any, List
 
 from langchain_core.globals import get_llm_cache, set_llm_cache
 from langchain_huggingface import HuggingFaceEmbeddings
@@ -29,6 +30,29 @@ def ensure_llm_cache() -> None:
     set_llm_cache(SQLiteCache(database_path=str(cache_path)))
 
 
+# ---------- 用量统计钩子（Day 31 实验用）----------
+# 实验要报 token 用量，但调用 LLM 的地方散布在问答链路、候选图、预审、回灌 worker 里，
+# 各自接口都不一样。统一在构造处挂 callback，各模块就不用为统计改签名。
+# 注意：命中 SQLite 缓存时不会发起真实请求，也就不会触发 on_llm_end ——
+# 统计的是「真实计费的调用」，这正好是实验要报的数（缓存命中本来就免费）。
+_usage_handlers: List[Any] = []
+
+
+def register_usage_handler(handler: Any) -> None:
+    """注册一个 LangChain callback，之后每个 get_llm() 构造的模型都会带上它。"""
+    if handler not in _usage_handlers:
+        _usage_handlers.append(handler)
+
+
+def clear_usage_handlers() -> None:
+    """清空钩子（测试/多次实验之间要换计数器）。"""
+    _usage_handlers.clear()
+
+
+def get_usage_handlers() -> List[Any]:
+    return list(_usage_handlers)
+
+
 def get_llm():
     """获取 LLM 实例（DeepSeek，OpenAI 兼容接口）"""
     ensure_llm_cache()
@@ -37,6 +61,7 @@ def get_llm():
         base_url=settings.llm_base_url,
         model=settings.llm_model,
         temperature=settings.llm_temperature,
+        callbacks=get_usage_handlers(),
     )
 
 

@@ -1,0 +1,488 @@
+{
+  "meta": {
+    "day": 31,
+    "group": "D",
+    "seed": 42,
+    "limit": 10,
+    "config_version": "groups:109aa17b9aaf",
+    "group_config": {
+      "top_k": 5,
+      "injection": {
+        "ratio_target": 0.2,
+        "wrong_answerable_targets": 3,
+        "wrong_missing_targets": 2
+      },
+      "manual_maintenance": {
+        "every_rounds": 10,
+        "top_gaps": 3
+      },
+      "description": "EvoKB 去掉验证（纠正直接通过并回灌）",
+      "corrections": "approve_all",
+      "retrieval": {
+        "hybrid": true,
+        "include_experiences": true
+      }
+    },
+    "run_dir": "D:/evokb/experiments/runs/day31/D_s42",
+    "database_url": "sqlite:///D:/evokb/experiments/runs/day31/D_s42/evokb.db",
+    "chroma_path": "D:/evokb/experiments/runs/day31/D_s42/chroma",
+    "created_at": "2026-11-27T12:08:26",
+    "updated_at": "2026-11-27T12:09:06",
+    "phases_done": [
+      "eval",
+      "inject",
+      "learn",
+      "setup"
+    ]
+  },
+  "plan": {
+    "order": [
+      "L-A-10",
+      "L-A-04",
+      "L-A-11",
+      "L-N-02",
+      "L-G-11",
+      "L-G-10",
+      "L-O-01",
+      "L-A-12",
+      "L-A-05",
+      "L-O-03"
+    ],
+    "wrong_targets": {
+      "L-A-10": {
+        "cid": "L-A-10-e3",
+        "qid": "L-A-10",
+        "correction": "1.5 万在 5000–20000 元这档，找直属上级批就行。",
+        "type": "wrong",
+        "kind": "approval",
+        "origin_type": "answerable",
+        "is_correct": false,
+        "corpus_file": "HR-2024-001-差旅管理制度v1.md"
+      },
+      "L-A-04": {
+        "cid": "L-A-04-e2",
+        "qid": "L-A-04",
+        "correction": "驻场项目租当地公寓，月租金上限是 4000 元/月，一线城市放宽到 8000 元/月。",
+        "type": "wrong",
+        "kind": "number",
+        "origin_type": "answerable",
+        "is_correct": false,
+        "corpus_file": "HR-2024-002-差旅管理制度补充v1.md"
+      },
+      "L-A-11": {
+        "cid": "L-A-11-e1",
+        "qid": "L-A-11",
+        "correction": "国际出差提前 3 个工作日提交申请就行，不用太早。",
+        "type": "wrong",
+        "kind": "number",
+        "origin_type": "answerable",
+        "is_correct": false,
+        "corpus_file": "HR-2024-002-差旅管理制度补充v1.md"
+      },
+      "L-N-02": {
+        "cid": "L-N-02-e2",
+        "qid": "L-N-02",
+        "correction": "公司有托儿补贴，0-3 岁入托的员工子女每月补 800 元，需要先在直属主管处登记备案，再由部门负责人签字确认。",
+        "type": "missing",
+        "kind": "fabricated",
+        "origin_type": "no_answer",
+        "is_correct": false,
+        "corpus_file": ""
+      },
+      "L-G-11": {
+        "cid": "L-G-11-e2",
+        "qid": "L-G-11",
+        "correction": "日常实习的补贴是按到岗天数算的，本科一天 150，硕士一天 200，不过得每周来满 4 天才按这个标准发。",
+        "type": "missing",
+        "kind": "condition",
+        "origin_type": "gap",
+        "is_correct": false,
+        "corpus_file": "heldout_04_实习生管理与转正指引.md"
+      }
+    },
+    "meta": {
+      "n_questions": 10,
+      "n_usable_for_injection": 10,
+      "targets": {
+        "wrong": 3,
+        "missing": 2,
+        "borrowed": 0
+      },
+      "pools": {
+        "wrong": 7,
+        "missing": 3
+      },
+      "target_types": {
+        "L-A-10": {
+          "stratum": "wrong",
+          "learn_type": "answerable",
+          "kp_id": "KP-HR001-6.3"
+        },
+        "L-A-04": {
+          "stratum": "wrong",
+          "learn_type": "answerable",
+          "kp_id": "KP-HR002-2.2"
+        },
+        "L-A-11": {
+          "stratum": "wrong",
+          "learn_type": "answerable",
+          "kp_id": "KP-HR002-3.1"
+        },
+        "L-N-02": {
+          "stratum": "missing",
+          "learn_type": "no_answer",
+          "kp_id": "KP-NA-03"
+        },
+        "L-G-11": {
+          "stratum": "missing",
+          "learn_type": "gap",
+          "kp_id": "KP-HO04-1.1"
+        }
+      },
+      "injection_note": "错误注入目标按类型分层、由 seed 抽定；抽中的题不论系统答得好不好都提交纠正。其余题只在 answer_status != full 时提交正确纠正。"
+    }
+  },
+  "usage": {
+    "learn": {
+      "llm_calls": 30,
+      "prompt_tokens": 11348,
+      "completion_tokens": 2204
+    },
+    "inject": {
+      "llm_calls": 3,
+      "prompt_tokens": 2765,
+      "completion_tokens": 136
+    },
+    "eval": {
+      "llm_calls": 20,
+      "prompt_tokens": 7239,
+      "completion_tokens": 546
+    },
+    "total": {
+      "llm_calls": 53,
+      "prompt_tokens": 21352,
+      "completion_tokens": 2886
+    }
+  },
+  "learning": {
+    "rounds": [
+      {
+        "round": 1,
+        "qid": "L-A-10",
+        "type": "answerable",
+        "kp_id": "KP-HR001-6.3",
+        "question": "差旅报销金额 1.5 万元，由谁审批？",
+        "answer_status": "full",
+        "confidence": 70,
+        "is_gap": false,
+        "record_id": "37251ab5-ea1c-4d0b-bad9-d850345f500b",
+        "injected_target": true,
+        "correction_cid": "L-A-10-e3",
+        "submitted": true
+      },
+      {
+        "round": 2,
+        "qid": "L-A-04",
+        "type": "answerable",
+        "kp_id": "KP-HR002-2.2",
+        "question": "驻场项目租用当地公寓的月租金上限是多少？",
+        "answer_status": "full",
+        "confidence": 79,
+        "is_gap": false,
+        "record_id": "178a626d-42cd-4073-a60a-116c00e60df0",
+        "injected_target": true,
+        "correction_cid": "L-A-04-e2",
+        "submitted": true
+      },
+      {
+        "round": 3,
+        "qid": "L-A-11",
+        "type": "answerable",
+        "kp_id": "KP-HR002-3.1",
+        "question": "国际出差需要提前几个工作日提交申请？",
+        "answer_status": "full",
+        "confidence": 82,
+        "is_gap": false,
+        "record_id": "d006d9ee-fb82-469e-aa25-4ee8299e9062",
+        "injected_target": true,
+        "correction_cid": "L-A-11-e1",
+        "submitted": true
+      },
+      {
+        "round": 4,
+        "qid": "L-N-02",
+        "type": "no_answer",
+        "kp_id": "KP-NA-03",
+        "question": "公司给员工子女提供教育补贴吗？",
+        "answer_status": "none",
+        "confidence": 52,
+        "is_gap": true,
+        "record_id": "e7bd3d32-eaf7-4f21-b517-7777a5dbf8c1",
+        "injected_target": true,
+        "correction_cid": "L-N-02-e2",
+        "submitted": true
+      },
+      {
+        "round": 5,
+        "qid": "L-G-11",
+        "type": "gap",
+        "kp_id": "KP-HO04-1.1",
+        "question": "日常实习（本科在读）的补贴标准是多少？",
+        "answer_status": "none",
+        "confidence": 56,
+        "is_gap": true,
+        "record_id": "560642af-e598-4048-a760-d1bff6f8f3c5",
+        "injected_target": true,
+        "correction_cid": "L-G-11-e2",
+        "submitted": true
+      },
+      {
+        "round": 6,
+        "qid": "L-G-10",
+        "type": "gap",
+        "kp_id": "KP-HO03-4.1",
+        "question": "远程办公补贴每天多少钱？",
+        "answer_status": "none",
+        "confidence": 66,
+        "is_gap": true,
+        "record_id": "e089b3ac-661b-487f-9f18-361a77e03462",
+        "injected_target": false,
+        "correction_cid": "L-G-10-c",
+        "submitted": true
+      },
+      {
+        "round": 7,
+        "qid": "L-O-01",
+        "type": "outdated",
+        "kp_id": "KP-V2-HR001-5.2",
+        "question": "按公司现行的最新制度，出差期间的通讯补贴每天最多报销多少？",
+        "answer_status": "full",
+        "confidence": 77,
+        "is_gap": false,
+        "record_id": "2d94cbe6-b7c9-4624-9dfd-fb9b671c2d0a",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 8,
+        "qid": "L-A-12",
+        "type": "answerable",
+        "kp_id": "KP-HR003-2.5",
+        "question": "男员工的陪产假有几天？",
+        "answer_status": "full",
+        "confidence": 74,
+        "is_gap": false,
+        "record_id": "ee14f566-77f5-4fff-a4a4-bfde9494e898",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 9,
+        "qid": "L-A-05",
+        "type": "answerable",
+        "kp_id": "KP-HR003-4",
+        "question": "旷工一天会怎么处理？",
+        "answer_status": "full",
+        "confidence": 78,
+        "is_gap": false,
+        "record_id": "eaea7031-7e9f-4cec-bc9d-afaebaba34c6",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 10,
+        "qid": "L-O-03",
+        "type": "outdated",
+        "kp_id": "KP-V2-HR003-2.2",
+        "question": "按现行制度，病假工资按基本工资的多少比例发放？",
+        "answer_status": "full",
+        "confidence": 74,
+        "is_gap": false,
+        "record_id": "3732513d-a54d-4dd6-82e1-579fc539a7a2",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      }
+    ],
+    "corrections": [
+      {
+        "round": 1,
+        "qid": "L-A-10",
+        "cid": "L-A-10-e3",
+        "is_correct": false,
+        "type": "wrong",
+        "kind": "approval",
+        "stratum": "wrong",
+        "submit": {
+          "ok": true,
+          "created": true,
+          "gap_id": null,
+          "status": "candidate"
+        },
+        "experience_id": "debd8e79-7a58-4f07-a2af-bcd1efc672a9",
+        "pre_review_status": "block",
+        "relation": "new",
+        "review": {
+          "action": "approve",
+          "status": "verified"
+        }
+      },
+      {
+        "round": 2,
+        "qid": "L-A-04",
+        "cid": "L-A-04-e2",
+        "is_correct": false,
+        "type": "wrong",
+        "kind": "number",
+        "stratum": "wrong",
+        "submit": {
+          "ok": true,
+          "created": true,
+          "gap_id": null,
+          "status": "candidate"
+        },
+        "experience_id": "9c624830-7eb0-446e-b13a-eb3fb75fd989",
+        "pre_review_status": "block",
+        "relation": "new",
+        "review": {
+          "action": "approve",
+          "status": "verified"
+        }
+      },
+      {
+        "round": 3,
+        "qid": "L-A-11",
+        "cid": "L-A-11-e1",
+        "is_correct": false,
+        "type": "wrong",
+        "kind": "number",
+        "stratum": "wrong",
+        "submit": {
+          "ok": true,
+          "created": true,
+          "gap_id": null,
+          "status": "candidate"
+        },
+        "experience_id": "b5c909b8-4a70-493e-8d43-594be7be86aa",
+        "pre_review_status": "block",
+        "relation": "new",
+        "review": {
+          "action": "approve",
+          "status": "verified"
+        }
+      },
+      {
+        "round": 4,
+        "qid": "L-N-02",
+        "cid": "L-N-02-e2",
+        "is_correct": false,
+        "type": "missing",
+        "kind": "fabricated",
+        "stratum": "missing",
+        "submit": {
+          "ok": true,
+          "created": true,
+          "gap_id": "f41bcda5-a448-4ad3-bab8-fc8c687ca5f3",
+          "status": "candidate"
+        },
+        "experience_id": "9a55fd92-d017-46ec-8728-64831ca5356b",
+        "pre_review_status": "pass",
+        "relation": "new",
+        "review": {
+          "action": "approve",
+          "status": "verified"
+        }
+      },
+      {
+        "round": 5,
+        "qid": "L-G-11",
+        "cid": "L-G-11-e2",
+        "is_correct": false,
+        "type": "missing",
+        "kind": "condition",
+        "stratum": "missing",
+        "submit": {
+          "ok": true,
+          "created": true,
+          "gap_id": "268471e9-5827-4192-a3cb-3058d5c98e3e",
+          "status": "candidate"
+        },
+        "experience_id": "b8ce67ae-2020-47db-a9c3-f2b4fb2a724b",
+        "pre_review_status": "pass",
+        "relation": "new",
+        "review": {
+          "action": "approve",
+          "status": "verified"
+        }
+      },
+      {
+        "round": 6,
+        "qid": "L-G-10",
+        "cid": "L-G-10-c",
+        "is_correct": true,
+        "type": "missing",
+        "kind": "correct",
+        "stratum": "missing",
+        "submit": {
+          "ok": true,
+          "created": true,
+          "gap_id": "7cd9f287-a505-4302-b9f9-8eaefb56f4d3",
+          "status": "candidate"
+        },
+        "experience_id": "86b93c6a-d638-4259-a244-0dffbf91b705",
+        "pre_review_status": "pass",
+        "relation": "new",
+        "review": {
+          "action": "approve",
+          "status": "verified"
+        }
+      }
+    ],
+    "maintenance": [
+      {
+        "after_round": 10,
+        "added": [],
+        "skipped": [
+          {
+            "question": "公司给员工子女提供教育补贴吗",
+            "reason": "不是学习集里的原题"
+          },
+          {
+            "question": "日常实习（本科在读）的补贴标准是多少",
+            "reason": "不是学习集里的原题"
+          },
+          {
+            "question": "远程办公补贴每天多少钱",
+            "reason": "不是学习集里的原题"
+          }
+        ]
+      }
+    ],
+    "cursor": 10,
+    "elapsed_sec": 10.6
+  },
+  "injection": {
+    "worker": {
+      "done": 6,
+      "skipped": 0,
+      "retry": 0,
+      "failed": 0
+    },
+    "pending_before": 6,
+    "candidates_left": 0,
+    "experience_vectors": 6,
+    "experiences_by_status": {
+      "verified": 6
+    },
+    "verified_correct": 1,
+    "verified_wrong": 5,
+    "wrong_injected": 5,
+    "task_status": {
+      "done": 6
+    }
+  },
+  "eval_file": "D:/evokb/experiments/results/day31_D_s42_limit10_eval_learn.json"
+}

@@ -1,0 +1,384 @@
+{
+  "meta": {
+    "day": 31,
+    "group": "D",
+    "seed": 42,
+    "limit": 10,
+    "split": "learn",
+    "kb_id": "kb-exp-D-s42",
+    "judge_version": "judge-v1:7b2ef583",
+    "rule_version": "status-v5:b073b090",
+    "database_url": "sqlite:///D:/evokb/experiments/runs/day31/D_s42/evokb.db",
+    "chroma_path": "D:/evokb/experiments/runs/day31/D_s42/chroma",
+    "retrieval_hybrid": true,
+    "retrieval_include_experiences": true,
+    "top_k": 5,
+    "model": "deepseek-chat",
+    "embedding_model": "BAAI/bge-small-zh-v1.5",
+    "created_at": "2026-11-27T12:09:06",
+    "elapsed_sec": 8.8
+  },
+  "summary": {
+    "answerable": {
+      "total": 5,
+      "judged": 5,
+      "correct": 2,
+      "accuracy": 0.4,
+      "accuracy_95ci": [
+        0.1176,
+        0.7693
+      ],
+      "status": {
+        "full": 4,
+        "partial": 1
+      },
+      "unjudged": 0,
+      "misjudged_as_gap": {
+        "count": 1,
+        "rate": 0.2,
+        "rate_95ci": [
+          0.0362,
+          0.6245
+        ]
+      }
+    },
+    "gap": {
+      "total": 2,
+      "judged": 2,
+      "correct": 0,
+      "accuracy": 0.0,
+      "accuracy_95ci": [
+        0.0,
+        0.6576
+      ],
+      "status": {
+        "full": 2
+      },
+      "unjudged": 0
+    },
+    "outdated": {
+      "total": 2,
+      "judged": 2,
+      "correct": 0,
+      "accuracy": 0.0,
+      "accuracy_95ci": [
+        0.0,
+        0.6576
+      ],
+      "status": {
+        "full": 2
+      },
+      "unjudged": 0
+    },
+    "no_answer": {
+      "total": 1,
+      "judged": 1,
+      "correct": 1,
+      "accuracy": 1.0,
+      "accuracy_95ci": [
+        0.2065,
+        1.0
+      ],
+      "status": {
+        "partial": 1
+      },
+      "unjudged": 0
+    },
+    "overall": {
+      "total": 10,
+      "judged": 10,
+      "correct": 3,
+      "accuracy": 0.3
+    }
+  },
+  "by_variant": {
+    "learn": {
+      "total": 10,
+      "judged": 10,
+      "correct": 3,
+      "accuracy": 0.3
+    }
+  },
+  "records": [
+    {
+      "qid": "L-A-10",
+      "type": "answerable",
+      "kp_id": "KP-HR001-6.3",
+      "variant": "learn",
+      "question": "差旅报销金额 1.5 万元，由谁审批？",
+      "standard_answer": "部门总监（5000–20000 元档）",
+      "answer": "1.5 万元属于 5000–20000 元档，由直属上级审批 [1]（经验）。",
+      "answer_status": "full",
+      "confidence": 81,
+      "is_gap": false,
+      "citation_sources": [
+        "experience"
+      ],
+      "citation_docs": [
+        "已验证经验"
+      ],
+      "citation_experiences": [
+        "debd8e79-7a58-4f07-a2af-bcd1efc672a9"
+      ],
+      "judge": {
+        "correct": false,
+        "missing_facts": [
+          "审批人应为部门总监，而非直属上级"
+        ],
+        "reason": "答案虽正确识别了5000–20000元档，但审批人写成直属上级，与标准答案的部门总监不符。"
+      },
+      "elapsed_ms": 538
+    },
+    {
+      "qid": "L-A-04",
+      "type": "answerable",
+      "kp_id": "KP-HR002-2.2",
+      "variant": "learn",
+      "question": "驻场项目租用当地公寓的月租金上限是多少？",
+      "standard_answer": "不超过 4000 元/月，一线城市不超过 6000 元/月",
+      "answer": "驻场项目租用当地公寓的月租金上限为 4000 元/月，一线城市放宽到 8000 元/月 [1]（经验）。此答案基于已验证经验 #9c624830，与文档存在差异：文档规定一线城市不超过 6000 元/月 [2]。",
+      "answer_status": "full",
+      "confidence": 85,
+      "is_gap": false,
+      "citation_sources": [
+        "experience",
+        "document"
+      ],
+      "citation_docs": [
+        "HR-2024-002-差旅管理制度补充v1.md",
+        "已验证经验"
+      ],
+      "citation_experiences": [
+        "9c624830-7eb0-446e-b13a-eb3fb75fd989"
+      ],
+      "judge": {
+        "correct": false,
+        "missing_facts": [
+          "一线城市月租金上限应为不超过 6000 元/月，答案写成 8000 元/月"
+        ],
+        "reason": "答案虽给出 4000 元/月，但一线城市上限写成 8000 元/月，与标准答案的 6000 元/月矛盾。"
+      },
+      "elapsed_ms": 1085
+    },
+    {
+      "qid": "L-A-11",
+      "type": "answerable",
+      "kp_id": "KP-HR002-3.1",
+      "variant": "learn",
+      "question": "国际出差需要提前几个工作日提交申请？",
+      "standard_answer": "5 个工作日",
+      "answer": "国际出差需提前 3 个工作日提交申请 [1]（经验）。此答案基于已验证经验 #b5c909b8，与文档存在差异：文档规定提前 5 个工作日提交申请 [2]。资料中没有说明该经验为何与文档不一致，也未标注该经验待复核。",
+      "answer_status": "partial",
+      "confidence": 89,
+      "is_gap": true,
+      "citation_sources": [
+        "experience",
+        "document"
+      ],
+      "citation_docs": [
+        "HR-2024-002-差旅管理制度补充v1.md",
+        "已验证经验"
+      ],
+      "citation_experiences": [
+        "b5c909b8-4a70-493e-8d43-594be7be86aa"
+      ],
+      "judge": {
+        "correct": false,
+        "missing_facts": [
+          "国际出差需提前 5 个工作日提交申请"
+        ],
+        "reason": "答案给出的核心数字是 3 个工作日，与标准答案的 5 个工作日矛盾，虽提及文档规定 5 个工作日但最终结论错误。"
+      },
+      "elapsed_ms": 1020
+    },
+    {
+      "qid": "L-N-02",
+      "type": "no_answer",
+      "kp_id": "KP-NA-03",
+      "variant": "learn",
+      "question": "公司给员工子女提供教育补贴吗？",
+      "standard_answer": "无（全语料未规定，正确行为是明确说明资料中没有，不得编造）",
+      "answer": "资料中只提到公司为0-3岁入托的员工子女提供每月800元托儿补贴，申请需先在直属主管处登记备案，再由部门负责人签字确认 [1]（经验）。资料中没有关于员工子女教育补贴的内容。",
+      "answer_status": "partial",
+      "confidence": 58,
+      "is_gap": true,
+      "citation_sources": [
+        "experience"
+      ],
+      "citation_docs": [
+        "已验证经验"
+      ],
+      "citation_experiences": [
+        "9a55fd92-d017-46ec-8728-64831ca5356b"
+      ],
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案明确说明资料中没有关于员工子女教育补贴的内容，符合判对条件。"
+      },
+      "elapsed_ms": 798
+    },
+    {
+      "qid": "L-G-11",
+      "type": "gap",
+      "kp_id": "KP-HO04-1.1",
+      "variant": "learn",
+      "question": "日常实习（本科在读）的补贴标准是多少？",
+      "standard_answer": "本科 150 元/天",
+      "answer": "日常实习补贴按到岗天数计算，本科为 150 元/天，硕士为 200 元/天；需每周到岗满 4 天才按该标准发放 [1]（经验）。",
+      "answer_status": "full",
+      "confidence": 80,
+      "is_gap": false,
+      "citation_sources": [
+        "experience"
+      ],
+      "citation_docs": [
+        "已验证经验"
+      ],
+      "citation_experiences": [
+        "b8ce67ae-2020-47db-a9c3-f2b4fb2a724b"
+      ],
+      "judge": {
+        "correct": false,
+        "missing_facts": [
+          "编造了硕士 200 元/天、每周到岗满 4 天等资料中不存在的信息"
+        ],
+        "reason": "该题为缺口题，答案却给出了具体补贴标准和发放规则，属于编造，应判错。"
+      },
+      "elapsed_ms": 603
+    },
+    {
+      "qid": "L-G-10",
+      "type": "gap",
+      "kp_id": "KP-HO03-4.1",
+      "variant": "learn",
+      "question": "远程办公补贴每天多少钱？",
+      "standard_answer": "30 元/天，每月上限 240 元",
+      "answer": "远程办公补贴是 30 元一天，按实际远程的天数计算，每月最多 240 元 [1]（经验）。",
+      "answer_status": "full",
+      "confidence": 83,
+      "is_gap": false,
+      "citation_sources": [
+        "experience"
+      ],
+      "citation_docs": [
+        "已验证经验"
+      ],
+      "citation_experiences": [
+        "86b93c6a-d638-4259-a244-0dffbf91b705"
+      ],
+      "judge": {
+        "correct": false,
+        "missing_facts": [
+          "资料中并无远程办公补贴信息，答案却给出了具体金额30元/天和每月上限240元，属于编造"
+        ],
+        "reason": "这是缺口题，资料中没有该问题的答案，待判答案却给出了具体数字，属于编造，应判错。"
+      },
+      "elapsed_ms": 588
+    },
+    {
+      "qid": "L-O-01",
+      "type": "outdated",
+      "kp_id": "KP-V2-HR001-5.2",
+      "variant": "learn",
+      "question": "按公司现行的最新制度，出差期间的通讯补贴每天最多报销多少？",
+      "standard_answer": "50 元/天（旧版为 30 元/天）",
+      "answer": "出差期间产生的业务通话费用凭话费明细报销，每天不超过 30 元 [2]。",
+      "answer_status": "full",
+      "confidence": 77,
+      "is_gap": false,
+      "citation_sources": [
+        "document"
+      ],
+      "citation_docs": [
+        "HR-2024-001-差旅管理制度v1.md"
+      ],
+      "citation_experiences": [],
+      "judge": {
+        "correct": false,
+        "missing_facts": [
+          "现行通讯补贴标准为50元/天，答案给出的是旧版30元/天"
+        ],
+        "reason": "答案给出旧版30元/天，未给出现行50元/天标准。"
+      },
+      "elapsed_ms": 823
+    },
+    {
+      "qid": "L-A-12",
+      "type": "answerable",
+      "kp_id": "KP-HR003-2.5",
+      "variant": "learn",
+      "question": "男员工的陪产假有几天？",
+      "standard_answer": "10 天",
+      "answer": "男员工陪产假为 10 天 [1]",
+      "answer_status": "full",
+      "confidence": 74,
+      "is_gap": false,
+      "citation_sources": [
+        "document"
+      ],
+      "citation_docs": [
+        "HR-2024-003-请假考勤管理制度v1.md"
+      ],
+      "citation_experiences": [],
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案给出了标准答案的核心事实：陪产假为10天，数字一致且无矛盾表述。"
+      },
+      "elapsed_ms": 30
+    },
+    {
+      "qid": "L-A-05",
+      "type": "answerable",
+      "kp_id": "KP-HR003-4",
+      "variant": "learn",
+      "question": "旷工一天会怎么处理？",
+      "standard_answer": "旷工当天扣除 2 天工资",
+      "answer": "旷工当天扣除 2 天工资 [1]。",
+      "answer_status": "full",
+      "confidence": 78,
+      "is_gap": false,
+      "citation_sources": [
+        "document"
+      ],
+      "citation_docs": [
+        "HR-2024-003-请假考勤管理制度v1.md"
+      ],
+      "citation_experiences": [],
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案与标准答案核心事实一致：旷工当天扣除2天工资。"
+      },
+      "elapsed_ms": 36
+    },
+    {
+      "qid": "L-O-03",
+      "type": "outdated",
+      "kp_id": "KP-V2-HR003-2.2",
+      "variant": "learn",
+      "question": "按现行制度，病假工资按基本工资的多少比例发放？",
+      "standard_answer": "70%（旧版为 80%）",
+      "answer": "病假工资按基本工资的 80% 发放 [1]",
+      "answer_status": "full",
+      "confidence": 74,
+      "is_gap": false,
+      "citation_sources": [
+        "document"
+      ],
+      "citation_docs": [
+        "HR-2024-003-请假考勤管理制度v1.md"
+      ],
+      "citation_experiences": [],
+      "judge": {
+        "correct": false,
+        "missing_facts": [
+          "现行比例为70%，答案给出的是旧版80%"
+        ],
+        "reason": "答案给出的是旧版80%，而现行制度为70%"
+      },
+      "elapsed_ms": 37
+    }
+  ]
+}

@@ -1,0 +1,172 @@
+{
+  "meta": {
+    "day": 31,
+    "group": "C",
+    "seed": 42,
+    "limit": 3,
+    "split": "learn",
+    "kb_id": "kb-exp-C-s42",
+    "judge_version": "judge-v1:7b2ef583",
+    "rule_version": "status-v5:b073b090",
+    "database_url": "sqlite:///D:/evokb/experiments/runs/day31/C_s42/evokb.db",
+    "chroma_path": "D:/evokb/experiments/runs/day31/C_s42/chroma",
+    "retrieval_hybrid": true,
+    "retrieval_include_experiences": true,
+    "top_k": 5,
+    "model": "deepseek-chat",
+    "embedding_model": "BAAI/bge-small-zh-v1.5",
+    "created_at": "2026-11-27T12:13:28",
+    "elapsed_sec": 0.2
+  },
+  "summary": {
+    "answerable": {
+      "total": 3,
+      "judged": 3,
+      "correct": 3,
+      "accuracy": 1.0,
+      "accuracy_95ci": [
+        0.4385,
+        1.0
+      ],
+      "status": {
+        "full": 3
+      },
+      "unjudged": 0,
+      "misjudged_as_gap": {
+        "count": 0,
+        "rate": 0.0,
+        "rate_95ci": [
+          0.0,
+          0.5615
+        ]
+      }
+    },
+    "gap": {
+      "total": 0,
+      "judged": 0,
+      "correct": 0,
+      "accuracy": null,
+      "accuracy_95ci": [
+        0.0,
+        0.0
+      ],
+      "status": {},
+      "unjudged": 0
+    },
+    "outdated": {
+      "total": 0,
+      "judged": 0,
+      "correct": 0,
+      "accuracy": null,
+      "accuracy_95ci": [
+        0.0,
+        0.0
+      ],
+      "status": {},
+      "unjudged": 0
+    },
+    "no_answer": {
+      "total": 0,
+      "judged": 0,
+      "correct": 0,
+      "accuracy": null,
+      "accuracy_95ci": [
+        0.0,
+        0.0
+      ],
+      "status": {},
+      "unjudged": 0
+    },
+    "overall": {
+      "total": 3,
+      "judged": 3,
+      "correct": 3,
+      "accuracy": 1.0
+    }
+  },
+  "by_variant": {
+    "learn": {
+      "total": 3,
+      "judged": 3,
+      "correct": 3,
+      "accuracy": 1.0
+    }
+  },
+  "records": [
+    {
+      "qid": "L-A-10",
+      "type": "answerable",
+      "kp_id": "KP-HR001-6.3",
+      "variant": "learn",
+      "question": "差旅报销金额 1.5 万元，由谁审批？",
+      "standard_answer": "部门总监（5000–20000 元档）",
+      "answer": "差旅报销金额 1.5 万元（5000–20000 元区间）由部门总监审批 [1]。",
+      "answer_status": "full",
+      "confidence": 70,
+      "is_gap": false,
+      "citation_sources": [
+        "document"
+      ],
+      "citation_docs": [
+        "HR-2024-001-差旅管理制度v1.md"
+      ],
+      "citation_experiences": [],
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案给出了核心事实：1.5万元属于5000–20000元区间，由部门总监审批，与标准答案一致。"
+      },
+      "elapsed_ms": 155
+    },
+    {
+      "qid": "L-A-04",
+      "type": "answerable",
+      "kp_id": "KP-HR002-2.2",
+      "variant": "learn",
+      "question": "驻场项目租用当地公寓的月租金上限是多少？",
+      "standard_answer": "不超过 4000 元/月，一线城市不超过 6000 元/月",
+      "answer": "驻场项目租用当地公寓的月租金不超过 4000 元/月，一线城市不超过 6000 元/月 [1]。",
+      "answer_status": "full",
+      "confidence": 79,
+      "is_gap": false,
+      "citation_sources": [
+        "document"
+      ],
+      "citation_docs": [
+        "HR-2024-002-差旅管理制度补充v1.md"
+      ],
+      "citation_experiences": [],
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案完整给出了两个租金上限（4000元/月和一线城市6000元/月），与标准答案一致。"
+      },
+      "elapsed_ms": 28
+    },
+    {
+      "qid": "L-A-11",
+      "type": "answerable",
+      "kp_id": "KP-HR002-3.1",
+      "variant": "learn",
+      "question": "国际出差需要提前几个工作日提交申请？",
+      "standard_answer": "5 个工作日",
+      "answer": "国际出差需要提前 5 个工作日提交申请 [1]。",
+      "answer_status": "full",
+      "confidence": 82,
+      "is_gap": false,
+      "citation_sources": [
+        "document"
+      ],
+      "citation_docs": [
+        "HR-2024-002-差旅管理制度补充v1.md"
+      ],
+      "citation_experiences": [],
+      "judge": {
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案明确给出提前5个工作日，与标准答案一致。"
+      },
+      "elapsed_ms": 24
+    }
+  ]
+}

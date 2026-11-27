@@ -36,3 +36,10 @@ experiments/runs/*/chroma/
 experiments/runs/*/uploads/
 experiments/runs/*/*.db
 experiments/runs/*/llm_cache.db
+
+# Day 31 起 run 目录多一层（experiments/runs/day31/<group>_s<seed>/），补齐嵌套规则。
+# 只保留结果 json（experiments/results/），库 / 向量 / 上传 / 运行状态都不入版本库。
+experiments/runs/**/chroma/
+experiments/runs/**/uploads/
+experiments/runs/**/state.json
+experiments/runs/**/review_queue.json

@@ -1,0 +1,47 @@
+# Day 31 · 五组对照实验配置（设计文档 §9.1 / §9.3）
+#
+# 这里只写「行为」；隔离（独立 DB / Chroma / 上传目录 / 进程）由 experiments/run.py 负责：
+# 共享引擎与 Chroma 客户端在 import 时就定死了存储位置，所以每组必须自己一个进程。
+# 改了本文件就会改变实验条件，结果文件 meta 里会记录它的 sha256（config_version）。
+
+defaults:
+  top_k: 5
+  # 错误纠正注入：按类型分层抽固定条数（不是纯比例），理由见 experiments/plan.py 顶部注释。
+  # 20% 是目标比例，实际比例在结果文件里报（分母是「实际提交的纠正数」）。
+  injection:
+    ratio_target: 0.2
+    wrong_answerable_targets: 3   # 答错类：入库文档里有条款，冲突检测能对照
+    wrong_missing_targets: 2      # 缺口类：文档里没有，预审天然拦不住（如实报告）
+  # B 组「人工定期补文档」的模拟参数（§9.3）
+  manual_maintenance:
+    every_rounds: 10
+    top_gaps: 3
+
+groups:
+  A:
+    description: 纯 RAG（静态知识库），纠正一律不处理
+    corrections: ignore
+    retrieval: {hybrid: true, include_experiences: false}
+
+  B:
+    description: RAG + 人工定期补文档（每 N 轮把 top-k 缺口对应的留出文档补进库）
+    corrections: ignore
+    manual_maintenance: true
+    retrieval: {hybrid: true, include_experiences: false}
+
+  C:
+    description: EvoKB 闭环（自动预审 + 人工确认）
+    corrections: review
+    review_policy: manual          # manual=人在审核台审（Day 33）；oracle=知道标签的框架自检
+    retrieval: {hybrid: true, include_experiences: true}
+
+  C-auto:
+    description: EvoKB 纯自动（预审 pass 直接回灌，flag/block 不回灌）
+    corrections: review
+    review_policy: auto_pass_only
+    retrieval: {hybrid: true, include_experiences: true}
+
+  D:
+    description: EvoKB 去掉验证（纠正直接通过并回灌）
+    corrections: approve_all
+    retrieval: {hybrid: true, include_experiences: true}

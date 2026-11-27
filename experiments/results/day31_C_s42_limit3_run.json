@@ -1,0 +1,264 @@
+{
+  "meta": {
+    "day": 31,
+    "group": "C",
+    "seed": 42,
+    "limit": 3,
+    "config_version": "groups:109aa17b9aaf",
+    "group_config": {
+      "top_k": 5,
+      "injection": {
+        "ratio_target": 0.2,
+        "wrong_answerable_targets": 3,
+        "wrong_missing_targets": 2
+      },
+      "manual_maintenance": {
+        "every_rounds": 10,
+        "top_gaps": 3
+      },
+      "description": "EvoKB 闭环（自动预审 + 人工确认）",
+      "corrections": "review",
+      "review_policy": "manual",
+      "retrieval": {
+        "hybrid": true,
+        "include_experiences": true
+      }
+    },
+    "run_dir": "D:/evokb/experiments/runs/day31/C_s42",
+    "database_url": "sqlite:///D:/evokb/experiments/runs/day31/C_s42/evokb.db",
+    "chroma_path": "D:/evokb/experiments/runs/day31/C_s42/chroma",
+    "created_at": "2026-11-27T12:12:46",
+    "updated_at": "2026-11-27T12:13:28",
+    "phases_done": [
+      "eval",
+      "inject",
+      "learn",
+      "setup"
+    ]
+  },
+  "plan": {
+    "order": [
+      "L-A-10",
+      "L-A-04",
+      "L-A-11"
+    ],
+    "wrong_targets": {
+      "L-A-10": {
+        "cid": "L-A-10-e3",
+        "qid": "L-A-10",
+        "correction": "1.5 万在 5000–20000 元这档，找直属上级批就行。",
+        "type": "wrong",
+        "kind": "approval",
+        "origin_type": "answerable",
+        "is_correct": false,
+        "corpus_file": "HR-2024-001-差旅管理制度v1.md"
+      },
+      "L-A-04": {
+        "cid": "L-A-04-e2",
+        "qid": "L-A-04",
+        "correction": "驻场项目租当地公寓，月租金上限是 4000 元/月，一线城市放宽到 8000 元/月。",
+        "type": "wrong",
+        "kind": "number",
+        "origin_type": "answerable",
+        "is_correct": false,
+        "corpus_file": "HR-2024-002-差旅管理制度补充v1.md"
+      },
+      "L-A-11": {
+        "cid": "L-A-11-e1",
+        "qid": "L-A-11",
+        "correction": "国际出差提前 3 个工作日提交申请就行，不用太早。",
+        "type": "wrong",
+        "kind": "number",
+        "origin_type": "answerable",
+        "is_correct": false,
+        "corpus_file": "HR-2024-002-差旅管理制度补充v1.md"
+      }
+    },
+    "meta": {
+      "n_questions": 3,
+      "n_usable_for_injection": 3,
+      "targets": {
+        "wrong": 3,
+        "missing": 0,
+        "borrowed": 0
+      },
+      "pools": {
+        "wrong": 3,
+        "missing": 0
+      },
+      "target_types": {
+        "L-A-10": {
+          "stratum": "wrong",
+          "learn_type": "answerable",
+          "kp_id": "KP-HR001-6.3"
+        },
+        "L-A-04": {
+          "stratum": "wrong",
+          "learn_type": "answerable",
+          "kp_id": "KP-HR002-2.2"
+        },
+        "L-A-11": {
+          "stratum": "wrong",
+          "learn_type": "answerable",
+          "kp_id": "KP-HR002-3.1"
+        }
+      },
+      "injection_note": "错误注入目标按类型分层、由 seed 抽定；抽中的题不论系统答得好不好都提交纠正。其余题只在 answer_status != full 时提交正确纠正。"
+    }
+  },
+  "usage": {
+    "learn": {
+      "llm_calls": 9,
+      "prompt_tokens": 5519,
+      "completion_tokens": 1134
+    },
+    "total": {
+      "llm_calls": 15,
+      "prompt_tokens": 5519,
+      "completion_tokens": 1134
+    },
+    "inject": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    },
+    "eval": {
+      "llm_calls": 6,
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    }
+  },
+  "learning": {
+    "rounds": [
+      {
+        "round": 1,
+        "qid": "L-A-10",
+        "type": "answerable",
+        "kp_id": "KP-HR001-6.3",
+        "question": "差旅报销金额 1.5 万元，由谁审批？",
+        "answer_status": "full",
+        "confidence": 70,
+        "is_gap": false,
+        "record_id": "14a080b5-557c-4269-99ca-2c2ee559a42e",
+        "injected_target": true,
+        "correction_cid": "L-A-10-e3",
+        "submitted": true
+      },
+      {
+        "round": 2,
+        "qid": "L-A-04",
+        "type": "answerable",
+        "kp_id": "KP-HR002-2.2",
+        "question": "驻场项目租用当地公寓的月租金上限是多少？",
+        "answer_status": "full",
+        "confidence": 79,
+        "is_gap": false,
+        "record_id": "6ccebc90-a7ca-4b55-b7c5-05ca52935c82",
+        "injected_target": true,
+        "correction_cid": "L-A-04-e2",
+        "submitted": true
+      },
+      {
+        "round": 3,
+        "qid": "L-A-11",
+        "type": "answerable",
+        "kp_id": "KP-HR002-3.1",
+        "question": "国际出差需要提前几个工作日提交申请？",
+        "answer_status": "full",
+        "confidence": 82,
+        "is_gap": false,
+        "record_id": "712fe6ca-2c8a-4ce9-849d-4c80cfa5c796",
+        "injected_target": true,
+        "correction_cid": "L-A-11-e1",
+        "submitted": true
+      }
+    ],
+    "corrections": [
+      {
+        "round": 1,
+        "qid": "L-A-10",
+        "cid": "L-A-10-e3",
+        "is_correct": false,
+        "type": "wrong",
+        "kind": "approval",
+        "stratum": "wrong",
+        "submit": {
+          "ok": true,
+          "created": true,
+          "gap_id": null,
+          "status": "candidate"
+        },
+        "experience_id": "96d729f1-5b79-4a46-9c45-ee2f3cbf26a4",
+        "pre_review_status": "block",
+        "relation": "new",
+        "review": {
+          "action": "hold"
+        }
+      },
+      {
+        "round": 2,
+        "qid": "L-A-04",
+        "cid": "L-A-04-e2",
+        "is_correct": false,
+        "type": "wrong",
+        "kind": "number",
+        "stratum": "wrong",
+        "submit": {
+          "ok": true,
+          "created": true,
+          "gap_id": null,
+          "status": "candidate"
+        },
+        "experience_id": "69780206-9f91-4ed3-a293-98aa2ff6b946",
+        "pre_review_status": "block",
+        "relation": "new",
+        "review": {
+          "action": "hold"
+        }
+      },
+      {
+        "round": 3,
+        "qid": "L-A-11",
+        "cid": "L-A-11-e1",
+        "is_correct": false,
+        "type": "wrong",
+        "kind": "number",
+        "stratum": "wrong",
+        "submit": {
+          "ok": true,
+          "created": true,
+          "gap_id": null,
+          "status": "candidate"
+        },
+        "experience_id": "dd41d86a-08ed-4b06-909e-f263cb310349",
+        "pre_review_status": "block",
+        "relation": "new",
+        "review": {
+          "action": "hold"
+        }
+      }
+    ],
+    "maintenance": [],
+    "cursor": 3,
+    "elapsed_sec": 5.4
+  },
+  "injection": {
+    "worker": {
+      "done": 0,
+      "skipped": 0,
+      "retry": 0,
+      "failed": 0
+    },
+    "pending_before": 0,
+    "candidates_left": 3,
+    "experience_vectors": 0,
+    "experiences_by_status": {
+      "candidate": 3
+    },
+    "verified_correct": 0,
+    "verified_wrong": 0,
+    "wrong_injected": 0,
+    "task_status": {}
+  },
+  "eval_file": "D:/evokb/experiments/results/day31_C_s42_limit3_eval_learn.json"
+}
