@@ -199,10 +199,13 @@ Day 30 要求现场演示「approve → 回灌 → 重问答对」，所以必�
 - 已建好固定演示库（**未被清空**）：
 
   ```
-  experiments/runs/day30_demo/        # 2 份 v1 入库（33 chunk），尚未提问/纠正/回灌
+  experiments/runs/day30_demo/
+    ├── loop.db      # 2 份 v1 / 33 chunk（已建表）
+    └── chroma/
   ```
 
-  它就是为了录屏准备的「开演前状态」：缺口还没建、经验还没回灌，镜头 2/3/4 才有东西可演。
+  它就是为了录屏准备的「开演前状态」：缺口 0 条、经验 0 条（缺口还没建、经验还没回灌），
+  镜头 2/3/4 才有东西可演。
 
 ### 9.2 录屏前必须跑的三条自检
 
@@ -226,11 +229,13 @@ uv run python scripts/check_rebuild_equivalence.py   # 5/5 PASS
 启动命令：
 
 ```powershell
-$env:DATABASE_URL="sqlite:///D:/evokb/experiments/runs/day30_demo/demo.db"
+$env:DATABASE_URL="sqlite:///D:/evokb/experiments/runs/day30_demo/loop.db"
 $env:CHROMA_PATH="D:/evokb/experiments/runs/day30_demo/chroma"
 $env:UPLOAD_DIR="D:/evokb/experiments/runs/day30_demo/uploads"
 uv run uvicorn app.main:app --port 8017          # 另开窗口跑 streamlit
 ```
+
+> 数据库文件名是 `loop.db`（脚本里写死的），不是 `demo.db`。
 
 端口不要用 8000（`ui/client.py` 默认值），在审核台侧栏把「后端地址」改成 `http://127.0.0.1:8017`。
 
