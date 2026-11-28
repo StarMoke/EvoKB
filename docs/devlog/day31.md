@@ -71,8 +71,11 @@
 | `experiments/verify_day31_mutations.py` | 7 条变异验证 |
 | `tests/test_experiment_{plan,groups,runner}.py` | 37 个用例 |
 
-结果文件命名：`day31_<组>_s<seed>[_limitN]_run.json`（学习+回灌+用量）与
-`day31_<组>_s<seed>[_limitN]_eval_<split>.json`（评估）。测试集结果文件存在时拒绝覆盖。
+结果文件命名：`exp_<组>_s<seed>[_limitN]_run.json`（学习+回灌+用量）与
+`exp_<组>_s<seed>[_limitN]_eval_<split>.json`（评估）。测试集结果文件存在时拒绝覆盖。
+
+> Day 31 当天这批冒烟结果仍叫 `day31_*`（历史记录不改）；Day 32 起统一用 `exp_` 前缀——
+> 用「天」命名会让同一组同一 seed 的不同批次互相覆盖。
 
 ---
 

@@ -661,13 +661,17 @@ def phase_eval(state: dict, group: dict, args) -> dict:
 def eval_results_path(state: dict, split: str, args) -> Path:
     suffix = f"_{args.out_suffix}" if args.out_suffix else ""
     limit = f"_limit{args.limit}" if args.limit else ""
-    return RESULTS / f"day31_{state['group']}_s{state['seed']}{limit}_eval_{split}{suffix}.json"
+    return RESULTS / (
+        f"exp_{state['group']}_s{state['seed']}{limit}_eval_{split}{suffix}.json"
+    )
 
 
 def run_results_path(state: dict) -> Path:
     limit = f"_limit{state['limit']}" if state.get("limit") else ""
-    # 带 limit：冒烟结果不能覆盖全量结果（全量跑完后还要拿这批文件出报告）
-    return RESULTS / f"day31_{state['group']}_s{state['seed']}{limit}_run.json"
+    # 前缀叫 exp_ 而不是 dayNN_：框架是 Day 31 造的，Day 32 起每天都用它，
+    # 用「天」命名会让同一组同一 seed 的不同批次互相覆盖（Day 31 的冒烟结果仍叫 day31_*）。
+    # 带 limit：冒烟结果不能覆盖全量结果。
+    return RESULTS / f"exp_{state['group']}_s{state['seed']}{limit}_run.json"
 
 
 # ---------------------------------------------------------------- 单组主流程
@@ -838,7 +842,7 @@ def run_group_child(args) -> int:
         print(f"[review] {len(queue['pending'])} 条候选待人工审 → {run_dir}/review_queue.json")
 
     save_json(results_path, payload)
-    summary_path = RESULTS / "day31_runs.jsonl"
+    summary_path = RESULTS / "exp_runs.jsonl"
     summary_path.parent.mkdir(parents=True, exist_ok=True)
     with summary_path.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps({
