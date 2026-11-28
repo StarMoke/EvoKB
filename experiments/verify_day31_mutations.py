@@ -73,6 +73,12 @@ MUTATIONS = {
         "    if False:  # 变异：不检查数据库路径",
         "tests/test_experiment_runner.py::test_guard_checks_database_path_separately",
     ),
+    "M8 缺口反查不规范化": (
+        PLAN,
+        "    return index.get(_normalize_question(question))",
+        "    return index.get(question)  # 变异：不规范化（缺口表存的是抹掉问号的版本）",
+        "tests/test_experiment_plan.py::test_question_index_matches_normalized_gap_text",
+    ),
 }
 
 

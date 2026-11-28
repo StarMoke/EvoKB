@@ -12,8 +12,11 @@ defaults:
     ratio_target: 0.2
     wrong_answerable_targets: 3   # 答错类：入库文档里有条款，冲突检测能对照
     wrong_missing_targets: 2      # 缺口类：文档里没有，预审天然拦不住（如实报告）
-  # B 组「人工定期补文档」的模拟参数（§9.3）
+  # B 组「人工定期补文档」的模拟参数（§9.3）。
+  # 写成字典而不是 `manual_maintenance: true`：布尔值没法带参数，
+  # 而 Day 32 第一次跑 B 组时正是把它当 dict 用才崩的（AttributeError: 'bool'）。
   manual_maintenance:
+    enabled: false
     every_rounds: 10
     top_gaps: 3
 
@@ -26,7 +29,7 @@ groups:
   B:
     description: RAG + 人工定期补文档（每 N 轮把 top-k 缺口对应的留出文档补进库）
     corrections: ignore
-    manual_maintenance: true
+    manual_maintenance: {enabled: true}
     retrieval: {hybrid: true, include_experiences: false}
 
   C:

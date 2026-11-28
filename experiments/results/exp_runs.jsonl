@@ -1,0 +1,2 @@
+{"group": "B", "seed": 42, "limit": 10, "phases": ["setup", "learn", "inject", "eval"], "split": "learn", "updated_at": "2026-11-28T15:34:44", "results": "experiments/results/exp_B_s42_limit10_run.json"}
+{"group": "B", "seed": 42, "limit": 10, "phases": ["setup", "learn", "inject", "eval"], "split": "learn", "updated_at": "2026-11-28T15:42:18", "results": "experiments/results/exp_B_s42_limit10_run.json"}

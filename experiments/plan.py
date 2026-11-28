@@ -187,6 +187,28 @@ def plan_fingerprint(plan: dict) -> str:
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:12]
 
 
+def _normalize_question(question: str) -> str:
+    """复用缺口表的规范化（Day 11）：`knowledge_gaps.question` 存的是规范化后的文本，
+    末尾问号 / 全角标点都被抹掉了。B 组要把缺口映射回学习集题目，必须用同一套规则，
+    否则永远匹配不上（Day 32 实测：3 个缺口全部被当成「不是学习集原题」跳过）。"""
+    from app.gaps.detect import normalize_question
+
+    return normalize_question(question)
+
+
+def question_index(learn_items: List[dict]) -> Dict[str, str]:
+    """{规范化问题: qid}。同一句规范化后撞车时保留第一个（学习集里没有这种情况）。"""
+    index: Dict[str, str] = {}
+    for item in learn_items:
+        index.setdefault(_normalize_question(item["question"]), item["qid"])
+    return index
+
+
+def find_qid(index: Dict[str, str], question: str) -> Optional[str]:
+    """用缺口表里的问题文本反查学习集 qid（内部先规范化）。"""
+    return index.get(_normalize_question(question))
+
+
 def heldout_prefix(source_doc: str) -> Optional[str]:
     """从知识点的 source_doc 取留出文档前缀：`heldout_03 远程办公办法` → `heldout_03`。
 

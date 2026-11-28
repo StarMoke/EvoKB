@@ -313,7 +313,7 @@ def b_maintenance(kb_id: str, top_gaps: int) -> dict:
     from app.db.session import SessionLocal
     from app.index.vector_store import get_vector_store
     from app.ingest.loader import ingest_document
-    from experiments.plan import heldout_prefix, load_learn
+    from experiments.plan import find_qid, heldout_prefix, load_learn, question_index
 
     db = SessionLocal()
     try:
@@ -329,7 +329,7 @@ def b_maintenance(kb_id: str, top_gaps: int) -> dict:
             clusters.values(),
             key=lambda group: (-len(group), min(r.created_at or "" for r in group)),
         )
-        question_to_qid = {item["question"]: item["qid"] for item in load_learn()}
+        question_to_qid = question_index(load_learn())
         learn_by_qid = {item["qid"]: item for item in load_learn()}
         existing = {
             d.name for d in db.query(Document).filter(Document.kb_id == kb_id).all()
@@ -343,7 +343,7 @@ def b_maintenance(kb_id: str, top_gaps: int) -> dict:
         if len(added) >= top_gaps:
             break
         question = cluster[0].question
-        qid = question_to_qid.get(question)
+        qid = find_qid(question_to_qid, question)
         if qid is None:
             skipped.append({"question": question, "reason": "不是学习集里的原题"})
             continue
@@ -381,8 +381,10 @@ def phase_learn(state: dict, group: dict, args) -> dict:
 
     kb_id = state["kb_id"]
     order = plan["order"]
-    every = int(((group.get("manual_maintenance") or {}).get("every_rounds")) or 0)
-    top_gaps = int(((group.get("manual_maintenance") or {}).get("top_gaps")) or 0)
+    mm = group.get("manual_maintenance") or {}
+    maintenance_on = bool(mm.get("enabled"))
+    every = int(mm.get("every_rounds") or 0) if maintenance_on else 0
+    top_gaps = int(mm.get("top_gaps") or 0)
     operator = {"approve_all": "no-validation", "review": "auto-prereview"}.get(
         group.get("corrections"), "sim-user"
     )

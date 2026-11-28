@@ -22,6 +22,38 @@ REVIEW_ACTIONS = ("approve", "reject", "hold", "skip")
 
 _DEFAULTS_KEYS = ("top_k", "injection", "manual_maintenance")
 
+# `manual_maintenance` 的完整形式。允许 yaml 里写 `true` / `false`（归一化成 enabled），
+# 但**内部一定拿到完整字典**——D32 第一次跑 B 组就因为这个字段是布尔而崩（'bool' has no 'get'）。
+MAINTENANCE_DEFAULTS = {"enabled": False, "every_rounds": 10, "top_gaps": 3}
+
+
+def normalize_maintenance(value, inherited=None) -> dict:
+    """把 `manual_maintenance` 归一成 {enabled, every_rounds, top_gaps}。"""
+    base = dict(MAINTENANCE_DEFAULTS)
+    for key in MAINTENANCE_DEFAULTS:
+        if isinstance(inherited, dict) and key in inherited:
+            base[key] = inherited[key]
+
+    if value is None:
+        return base
+    if isinstance(value, bool):
+        return {**base, "enabled": value}
+    if not isinstance(value, dict):
+        raise ValueError(
+            f"manual_maintenance 只能是 true/false 或 {sorted(MAINTENANCE_DEFAULTS)} 的字典，"
+            f"实际是 {type(value).__name__}"
+        )
+    out = {**base, **value}
+    out["enabled"] = bool(out.get("enabled"))
+    out["every_rounds"] = int(out.get("every_rounds") or 0)
+    out["top_gaps"] = int(out.get("top_gaps") or 0)
+    if out["enabled"] and (out["every_rounds"] < 1 or out["top_gaps"] < 1):
+        raise ValueError(
+            "manual_maintenance 启用时 every_rounds / top_gaps 必须 ≥ 1，"
+            f"实际 {out['every_rounds']} / {out['top_gaps']}"
+        )
+    return out
+
 
 def _deep_merge(base: Dict, override: Dict) -> Dict:
     out = copy.deepcopy(base)
@@ -67,6 +99,9 @@ def load_groups(path: Optional[Path] = None) -> dict:
         if mode != "review" and policy is not None:
             raise ValueError(f"组 {name} 的 corrections={mode} 不需要 review_policy")
         merged.setdefault("retrieval", {})
+        merged["manual_maintenance"] = normalize_maintenance(
+            merged.get("manual_maintenance"), defaults.get("manual_maintenance")
+        )
         groups[name] = merged
 
     return {

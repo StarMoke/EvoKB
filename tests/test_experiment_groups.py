@@ -85,6 +85,52 @@ def test_review_policy_override_does_not_leak_into_auto_pass_only():
                          review_policy="auto_pass_only") == "hold"
 
 
+def test_manual_maintenance_is_always_a_dict():
+    """B 组启用了补文档，其余组是关的；而且字段总是完整字典。
+
+    回归：Day 32 第一次跑 B 时 yaml 写的是 `manual_maintenance: true`，
+    代码当 dict 用 → AttributeError: 'bool' object has no attribute 'get'。
+    """
+    from experiments.groups import MAINTENANCE_DEFAULTS
+
+    B = require_group(CONFIGS, "B")
+    assert B["manual_maintenance"]["enabled"] is True
+    assert B["manual_maintenance"]["every_rounds"] == 10
+    assert B["manual_maintenance"]["top_gaps"] == 3
+    for name in ("A", "C", "C-auto", "D"):
+        group = require_group(CONFIGS, name)
+        assert set(group["manual_maintenance"]) == set(MAINTENANCE_DEFAULTS)
+        assert group["manual_maintenance"]["enabled"] is False, name
+
+
+def test_manual_maintenance_bool_form_normalized(tmp_path):
+    path = tmp_path / "m.yaml"
+    path.write_text(yaml.safe_dump({
+        "defaults": {"manual_maintenance": {"every_rounds": 7, "top_gaps": 2}},
+        "groups": {
+            "X": {"corrections": "ignore", "manual_maintenance": True},
+            "Y": {"corrections": "ignore"},
+        },
+    }), encoding="utf-8")
+    configs = load_groups(path)
+    assert configs["groups"]["X"]["manual_maintenance"] == {
+        "enabled": True, "every_rounds": 7, "top_gaps": 2,
+    }
+    assert configs["groups"]["Y"]["manual_maintenance"]["enabled"] is False
+
+
+def test_manual_maintenance_bad_interval_rejected(tmp_path):
+    path = tmp_path / "m.yaml"
+    path.write_text(yaml.safe_dump({
+        "groups": {
+            "X": {"corrections": "ignore",
+                  "manual_maintenance": {"enabled": True, "every_rounds": 0}},
+        },
+    }), encoding="utf-8")
+    with pytest.raises(ValueError, match="every_rounds"):
+        load_groups(path)
+
+
 def test_retrieval_overrides_mapping():
     assert retrieval_overrides(require_group(CONFIGS, "A")) == {
         "retrieval_hybrid": True,

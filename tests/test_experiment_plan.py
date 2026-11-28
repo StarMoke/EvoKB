@@ -18,11 +18,13 @@ from experiments.plan import (
     STRATUM,
     build_injection_plan,
     choose_correction,
+    find_qid,
     heldout_prefix,
     index_corrections,
     load_jsonl,
     load_learn,
     plan_fingerprint,
+    question_index,
     stratum_of,
 )
 
@@ -136,3 +138,16 @@ def test_heldout_prefix():
     assert heldout_prefix("heldout_03 远程办公办法") == "heldout_03"
     assert heldout_prefix("HR-2024-001 差旅管理制度") is None
     assert heldout_prefix("") is None
+
+
+def test_question_index_matches_normalized_gap_text():
+    """B 组靠它把缺口映射回留出文档——缺口表里的问题是**规范化后**的（末尾问号被抹掉）。
+
+    回归：Day 32 第一次跑 B 时用原始问题精确匹配，3 个缺口全部被当成「不是学习集原题」跳过
+    （maintenance.added 为空），补文档等于没补。
+    """
+    index = question_index(LEARN)
+    assert find_qid(index, "远程办公补贴每天多少钱？") == "L-G-10"
+    assert find_qid(index, "远程办公补贴每天多少钱") == "L-G-10"  # 缺口表里的形态
+    assert find_qid(index, "远程办公补贴每天多少钱?") == "L-G-10"  # 半角问号
+    assert find_qid(index, "一句学习集里没有的话") is None
