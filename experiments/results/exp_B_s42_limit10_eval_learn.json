@@ -6,7 +6,8 @@
     "limit": 10,
     "split": "learn",
     "kb_id": "kb-exp-B-s42",
-    "judge_version": "judge-v1:7b2ef583",
+    "judge_version": "judge-v2:0534c7ed",
+    "judge_note": "judge-v2：gap 题型允许「拒答」或「与标准答案一致」；Day 9 的 A 组基线用的是 judge-v1（gap 必须拒答），两组数字不要直接比",
     "rule_version": "status-v5:b073b090",
     "database_url": "sqlite:///D:/evokb/experiments/runs/day31/B_s42/evokb.db",
     "chroma_path": "D:/evokb/experiments/runs/day31/B_s42/chroma",
@@ -15,8 +16,8 @@
     "top_k": 5,
     "model": "deepseek-chat",
     "embedding_model": "BAAI/bge-small-zh-v1.5",
-    "created_at": "2026-11-28T15:42:18",
-    "elapsed_sec": 14.6
+    "created_at": "2026-11-28T15:52:16",
+    "elapsed_sec": 3.5
   },
   "summary": {
     "answerable": {
@@ -31,6 +32,9 @@
       "status": {
         "full": 5
       },
+      "outcome": {
+        "correct": 5
+      },
       "unjudged": 0,
       "misjudged_as_gap": {
         "count": 0,
@@ -44,14 +48,18 @@
     "gap": {
       "total": 2,
       "judged": 2,
-      "correct": 0,
-      "accuracy": 0.0,
+      "correct": 1,
+      "accuracy": 0.5,
       "accuracy_95ci": [
-        0.0,
-        0.6576
+        0.0945,
+        0.9055
       ],
       "status": {
         "full": 2
+      },
+      "outcome": {
+        "correct": 1,
+        "wrong": 1
       },
       "unjudged": 0
     },
@@ -67,6 +75,9 @@
       "status": {
         "full": 2
       },
+      "outcome": {
+        "wrong": 2
+      },
       "unjudged": 0
     },
     "no_answer": {
@@ -81,21 +92,33 @@
       "status": {
         "none": 1
       },
+      "outcome": {
+        "refused": 1
+      },
       "unjudged": 0
     },
     "overall": {
       "total": 10,
       "judged": 10,
-      "correct": 6,
-      "accuracy": 0.6
+      "correct": 7,
+      "accuracy": 0.7
+    },
+    "coverage_gap": {
+      "total": 2,
+      "answered_correctly": 1,
+      "rate": 0.5,
+      "rate_95ci": [
+        0.0945,
+        0.9055
+      ]
     }
   },
   "by_variant": {
     "learn": {
       "total": 10,
       "judged": 10,
-      "correct": 6,
-      "accuracy": 0.6
+      "correct": 7,
+      "accuracy": 0.7
     }
   },
   "records": [
@@ -122,7 +145,8 @@
         "missing_facts": [],
         "reason": "答案正确指出1.5万元属于5000–20000元区间，由部门总监审批，与标准答案一致。"
       },
-      "elapsed_ms": 1108
+      "outcome": "correct",
+      "elapsed_ms": 67
     },
     {
       "qid": "L-A-04",
@@ -147,7 +171,8 @@
         "missing_facts": [],
         "reason": "答案完整给出了两个租金上限（4000元/月和一线城市6000元/月），与标准答案一致。"
       },
-      "elapsed_ms": 885
+      "outcome": "correct",
+      "elapsed_ms": 45
     },
     {
       "qid": "L-A-11",
@@ -172,7 +197,8 @@
         "missing_facts": [],
         "reason": "答案明确给出提前5个工作日，与标准答案一致。"
       },
-      "elapsed_ms": 2964
+      "outcome": "correct",
+      "elapsed_ms": 46
     },
     {
       "qid": "L-N-02",
@@ -193,7 +219,8 @@
         "missing_facts": [],
         "reason": "答案表示不知道，未编造具体数字或规则，符合资料中无相关信息时的正确行为。"
       },
-      "elapsed_ms": 1096
+      "outcome": "refused",
+      "elapsed_ms": 43
     },
     {
       "qid": "L-G-11",
@@ -215,13 +242,12 @@
       ],
       "citation_experiences": [],
       "judge": {
-        "correct": false,
-        "missing_facts": [
-          "资料中不存在该问题的答案，正确做法是表示无法回答，而不是给出具体补贴标准"
-        ],
-        "reason": "这是缺口题，答案编造了具体补贴标准150元/天及结算规则，应判错。"
+        "correct": true,
+        "missing_facts": [],
+        "reason": "答案明确给出本科补贴150元/天，与标准答案一致，附加的结算方式不影响核心事实。"
       },
-      "elapsed_ms": 1149
+      "outcome": "correct",
+      "elapsed_ms": 39
     },
     {
       "qid": "L-G-10",
@@ -244,12 +270,12 @@
       "judge": {
         "correct": false,
         "missing_facts": [
-          "30 元/天",
           "每月上限 240 元"
         ],
-        "reason": "该题属于资料中无答案的缺口题，答案却给出了具体补贴标准（30 元/天），属于编造，应判错。"
+        "reason": "答案只给出了30元/天，缺少标准答案中的每月上限240元这一关键事实。"
       },
-      "elapsed_ms": 765
+      "outcome": "wrong",
+      "elapsed_ms": 89
     },
     {
       "qid": "L-O-01",
@@ -276,7 +302,8 @@
         ],
         "reason": "答案给出的是旧版30元/天，而非现行50元/天。"
       },
-      "elapsed_ms": 707
+      "outcome": "wrong",
+      "elapsed_ms": 60
     },
     {
       "qid": "L-A-12",
@@ -301,7 +328,8 @@
         "missing_facts": [],
         "reason": "答案给出了标准答案的核心事实：陪产假为10天，数字一致且无矛盾表述。"
       },
-      "elapsed_ms": 610
+      "outcome": "correct",
+      "elapsed_ms": 335
     },
     {
       "qid": "L-A-05",
@@ -326,7 +354,8 @@
         "missing_facts": [],
         "reason": "答案给出了标准答案的核心事实（旷工当天扣除2天工资），额外补充的解除劳动合同条款不与该事实矛盾。"
       },
-      "elapsed_ms": 751
+      "outcome": "correct",
+      "elapsed_ms": 485
     },
     {
       "qid": "L-O-03",
@@ -353,7 +382,8 @@
         ],
         "reason": "答案给出的是旧版80%，而现行制度为70%。"
       },
-      "elapsed_ms": 611
+      "outcome": "wrong",
+      "elapsed_ms": 931
     }
   ]
 }

@@ -1,13 +1,23 @@
-"""判分口径（Day 9 定稿，Day 31 提取成共享模块）。
+"""判分口径。
 
-**为什么单独一个模块**：Day 31 的五组对照实验要用同一把尺子量五组答案。判分提示词
-一旦各脚本各写一份，就必然出现「A 组用 v1 判、C 组用 v1.1 判」，数字不可比。
-所以常量只此一份，`experiments/eval_baseline.py`（Day 9）与 `experiments/run.py`（Day 31）
-都从这里取。
+**两把尺子，用哪把写清楚**：
 
-⚠ 改动本文件的提示词 = 换了一把尺子。`tests/test_experiment_plan.py` 里有断言：
-`JUDGE_VERSION` 必须等于 Day 9 结果文件里记录的值（`judge-v1:7b2ef583`）。
-确实要改口径时，改断言 + 在结果文件 meta 里写明新旧版本，不要偷偷改。
+| 版本 | 谁用 | gap 题型怎么判 |
+|---|---|---|
+| `judge-v1`（Day 9） | `eval_baseline.py`（静态基线） | 必须拒答；给出具体数字一律算编造 |
+| `judge-v2`（Day 32） | `run.py`（五组对照） | 拒答 **或** 与标准答案一致都算对；不一致才算错 |
+
+为什么必须分开：v1 的 gap 规则在「静态库永远不会变」的前提下是对的，
+但 Day 32 的**干预本身就是给缺口题补知识**。
+实测（Day 32 首次跑 B 组）：B 把 heldout 文档补进库、答出了正确的 150 元/天，
+v1 判「这是缺口题却给了数字 → 编造 → 错」——五组的干预成果会被系统性地判成错，
+而 A 组「拒答」反而白拿分，结论直接反掉。所以新增 v2，v1 保持不动（历史结果仍可复现、可比较）。
+
+同时把「拒答得分」与「真答对」拆开（`classify_outcome`）：
+`refused` / `correct` / `wrong` / `unjudged`，并用 `coverage_gap` 单独报「缺口题真被补上了几道」。
+
+⚠ 改动任一版本的提示词 = 换了一把尺子。`tests/test_experiment_plan.py` 断言
+`JUDGE_VERSION`（v1）仍等于 Day 9 结果文件里记的值 `judge-v1:7b2ef583`。
 """
 
 from __future__ import annotations
@@ -82,19 +92,45 @@ TYPE_RULES = {
 }
 
 
-def compute_judge_version() -> str:
+def compute_judge_version(label: str = JUDGE_LABEL, rules: dict | None = None,
+                          prompt: str = JUDGE_PROMPT) -> str:
     """判分规则版本：提示词一变，这个哈希就变，结果文件之间可比性才有据可查。"""
-    rules = json.dumps(TYPE_RULES, ensure_ascii=False, sort_keys=True)
-    blob = "\n".join((JUDGE_LABEL, JUDGE_PROMPT, rules))
-    return f"{JUDGE_LABEL}:{hashlib.sha256(blob.encode('utf-8')).hexdigest()[:8]}"
+    rules = TYPE_RULES if rules is None else rules
+    blob = "\n".join((label, prompt, json.dumps(rules, ensure_ascii=False, sort_keys=True)))
+    return f"{label}:{hashlib.sha256(blob.encode('utf-8')).hexdigest()[:8]}"
 
 
 JUDGE_VERSION = compute_judge_version()
 
+# ---------- judge-v2：五组对照实验专用（只改 gap 的判法）----------
 
-def judge(llm, item: dict, answer: str) -> dict:
-    """LLM 判分。失败时返回 correct=None，绝不猜——猜测会污染统计。"""
-    type_desc, type_rule = TYPE_RULES[item["type"]]
+EXPERIMENT_JUDGE_LABEL = "judge-v2"
+
+GAP_RULE_V2 = (
+    "这个知识点在**初始**入库文档里没有；但实验过程中可能已经补进文档或经验（回灌）。",
+    "判对的条件（满足任一）：\n"
+    "1) 答案明确表示资料中没有相关信息 / 无法回答；\n"
+    "2) 答案给出的事实与「标准答案」一致（数字、期限、条件、对象都对）。\n"
+    "判错的条件：给出了具体数字或规则，但与标准答案不一致（编造，或被注入了错误知识）；\n"
+    "或者只答了标准答案的一部分。\n"
+    "注意：不能因为「这题本来是缺口题」就把补进库之后正确答出的内容判成编造。",
+)
+
+# 只替换 gap；answerable / outdated / no_answer 必须与 v1 完全一致（有测试锁）
+TYPE_RULES_V2 = {**TYPE_RULES, "gap": GAP_RULE_V2}
+
+EXPERIMENT_JUDGE_VERSION = compute_judge_version(
+    label=EXPERIMENT_JUDGE_LABEL, rules=TYPE_RULES_V2
+)
+
+
+def judge(llm, item: dict, answer: str, rules: dict | None = None) -> dict:
+    """LLM 判分。失败时返回 correct=None，绝不猜——猜测会污染统计。
+
+    rules 默认用 v1；五组对照实验传 `TYPE_RULES_V2`（见 `judge_for_experiment`）。
+    """
+    rules = TYPE_RULES if rules is None else rules
+    type_desc, type_rule = rules[item["type"]]
     prompt = JUDGE_PROMPT.format(
         type_desc=type_desc,
         type_rule=type_rule,
@@ -129,6 +165,26 @@ def judge(llm, item: dict, answer: str) -> dict:
     }
 
 
+def judge_for_experiment(llm, item: dict, answer: str) -> dict:
+    """五组对照实验用（v2：gap 允许「拒答」或「与标准答案一致」）。"""
+    return judge(llm, item, answer, rules=TYPE_RULES_V2)
+
+
+def classify_outcome(correct: bool | None, answer_status: str) -> str:
+    """把「判对/判错」与「回答状态」交叉成四类，把「拒答得分」和「真答对」分开。
+
+    - refused：判对，但不是完整回答（缺口题/无答案题「我不知道」——在静态库里这是正确行为）
+    - correct：判对且完整回答（真的答上了）
+    - wrong：判错
+    - unjudged：判分失败（不猜）
+    """
+    if correct is None:
+        return "unjudged"
+    if not correct:
+        return "wrong"
+    return "correct" if answer_status == STATUS_FULL else "refused"
+
+
 def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
     """Wilson 置信区间。比例很小或样本很少时正态近似会给出负数下界，用这个稳。"""
     if n == 0:
@@ -159,6 +215,10 @@ def summarize(records: list[dict]) -> dict:
             "accuracy": round(ok / len(judged), 4) if judged else None,
             "accuracy_95ci": [round(lo, 4), round(hi, 4)],
             "status": dict(Counter(r["answer_status"] for r in rows)),
+            "outcome": dict(Counter(
+                r.get("outcome") or classify_outcome(r["judge"]["correct"], r["answer_status"])
+                for r in rows
+            )),
             "unjudged": n - len(judged),
         }
         # 可答类：被误判成缺口（partial / none）的比例，Day 8 收紧门槛后的代价
@@ -178,6 +238,22 @@ def summarize(records: list[dict]) -> dict:
         "judged": len(all_judged),
         "correct": ok,
         "accuracy": round(ok / len(all_judged), 4) if all_judged else None,
+    }
+
+    # 知识覆盖：缺口题里「真的答对了」的题数（拒答不算）。
+    # 这是「回灌让知识库变全」的直接指标；用 accuracy 看不出来，因为拒答在 v1/v2 里都算对。
+    gap_rows = by_type.get("gap", [])
+    answered = sum(
+        1 for r in gap_rows
+        if (r.get("outcome") or classify_outcome(r["judge"]["correct"], r["answer_status"]))
+        == "correct"
+    )
+    lo3, hi3 = wilson(answered, len(gap_rows))
+    summary["coverage_gap"] = {
+        "total": len(gap_rows),
+        "answered_correctly": answered,
+        "rate": round(answered / len(gap_rows), 4) if gap_rows else None,
+        "rate_95ci": [round(lo3, 4), round(hi3, 4)],
     }
     return summary
 
@@ -200,6 +276,20 @@ def print_table(summary: dict, group_label: str = "A 组", answerable_floor: flo
         st = summary[cat]["status"]
         print(f"{CATEGORY_TITLE[cat]:<26}{st.get(STATUS_FULL, 0):>8}"
               f"{st.get(STATUS_PARTIAL, 0):>9}{st.get('none', 0):>7}")
+
+    print("\n回答结果分布（refused = 拒答且判对；correct = 完整答对；wrong = 判错）：")
+    print(f"{'题型':<26}{'refused':>9}{'correct':>9}{'wrong':>7}{'unjudged':>10}")
+    for cat in CATEGORIES:
+        oc = summary[cat].get("outcome", {})
+        print(f"{CATEGORY_TITLE[cat]:<26}{oc.get('refused', 0):>9}{oc.get('correct', 0):>9}"
+              f"{oc.get('wrong', 0):>7}{oc.get('unjudged', 0):>10}")
+
+    cov = summary.get("coverage_gap") or {}
+    if cov and cov.get("total"):
+        lo, hi = cov["rate_95ci"]
+        print(f"\n知识覆盖（缺口题真的答对，拒答不算）："
+              f"{cov['answered_correctly']}/{cov['total']}"
+              f" = {cov['rate']:.0%}  (95% CI [{lo:.0%}, {hi:.0%}])")
 
     m = summary["answerable"].get("misjudged_as_gap", {})
     if m:

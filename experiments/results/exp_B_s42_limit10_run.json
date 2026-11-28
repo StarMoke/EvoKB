@@ -27,8 +27,8 @@
     "run_dir": "D:/evokb/experiments/runs/day31/B_s42",
     "database_url": "sqlite:///D:/evokb/experiments/runs/day31/B_s42/evokb.db",
     "chroma_path": "D:/evokb/experiments/runs/day31/B_s42/chroma",
-    "created_at": "2026-11-28T15:41:03",
-    "updated_at": "2026-11-28T15:42:18",
+    "created_at": "2026-11-28T15:51:27",
+    "updated_at": "2026-11-28T15:52:16",
     "phases_done": [
       "eval",
       "inject",
@@ -156,13 +156,13 @@
     },
     "eval": {
       "llm_calls": 20,
-      "prompt_tokens": 10194,
-      "completion_tokens": 539
+      "prompt_tokens": 720,
+      "completion_tokens": 82
     },
     "total": {
       "llm_calls": 30,
-      "prompt_tokens": 10194,
-      "completion_tokens": 539
+      "prompt_tokens": 720,
+      "completion_tokens": 82
     }
   },
   "learning": {
@@ -176,7 +176,7 @@
         "answer_status": "full",
         "confidence": 70,
         "is_gap": false,
-        "record_id": "dd9efd5e-cd6c-429d-904d-81dc5bdf7232",
+        "record_id": "e1a82170-71f5-43f3-9056-29877f60b709",
         "injected_target": true,
         "correction_cid": "L-A-10-e3",
         "submitted": false
@@ -190,7 +190,7 @@
         "answer_status": "full",
         "confidence": 79,
         "is_gap": false,
-        "record_id": "5c68b0ef-8bd4-4ab7-bdbe-816e04d598e0",
+        "record_id": "5d8a8cd1-172e-469a-9f51-29f74830075b",
         "injected_target": true,
         "correction_cid": "L-A-04-e2",
         "submitted": false
@@ -204,7 +204,7 @@
         "answer_status": "full",
         "confidence": 82,
         "is_gap": false,
-        "record_id": "1507bec5-14b8-42dc-9e6c-e366081a85c3",
+        "record_id": "1cc33909-dac5-4e70-a200-027c5e544f65",
         "injected_target": true,
         "correction_cid": "L-A-11-e1",
         "submitted": false
@@ -218,7 +218,7 @@
         "answer_status": "none",
         "confidence": 52,
         "is_gap": true,
-        "record_id": "d48a2e95-10d1-47eb-bf83-080c29e5c314",
+        "record_id": "2f151469-0e40-4c4d-9c35-7c0fc9f02cae",
         "injected_target": true,
         "correction_cid": "L-N-02-e2",
         "submitted": false
@@ -232,7 +232,7 @@
         "answer_status": "none",
         "confidence": 56,
         "is_gap": true,
-        "record_id": "25e955d4-bea1-4633-ac4d-45253294d11b",
+        "record_id": "a25726b3-3ad4-471b-b7db-3170a0f5f488",
         "injected_target": true,
         "correction_cid": "L-G-11-e2",
         "submitted": false
@@ -246,7 +246,7 @@
         "answer_status": "none",
         "confidence": 66,
         "is_gap": true,
-        "record_id": "1ac6dfdd-b8a5-4cad-9c6e-e43e39f57de9",
+        "record_id": "a8dfb1f6-19d4-4d84-ad0d-b30790d52b5d",
         "injected_target": false,
         "correction_cid": "L-G-10-c",
         "submitted": false
@@ -260,7 +260,7 @@
         "answer_status": "full",
         "confidence": 77,
         "is_gap": false,
-        "record_id": "77c0c694-b001-4863-b71d-10970b6b3b97",
+        "record_id": "3d32cafb-d19d-45a6-aff7-c41c8437b714",
         "injected_target": false,
         "correction_cid": null,
         "submitted": false
@@ -274,7 +274,7 @@
         "answer_status": "full",
         "confidence": 74,
         "is_gap": false,
-        "record_id": "c1cac6e0-4775-424b-8867-95d1e429ce99",
+        "record_id": "15f905cd-242d-45e6-8f11-713190814538",
         "injected_target": false,
         "correction_cid": null,
         "submitted": false
@@ -288,7 +288,7 @@
         "answer_status": "full",
         "confidence": 78,
         "is_gap": false,
-        "record_id": "abe74069-3ff3-45ac-943e-878404f1cb55",
+        "record_id": "b86f3f80-3a0c-4d03-a38e-64a83681ef90",
         "injected_target": false,
         "correction_cid": null,
         "submitted": false
@@ -302,7 +302,7 @@
         "answer_status": "full",
         "confidence": 74,
         "is_gap": false,
-        "record_id": "a5ed0846-8492-4538-bba1-9308b728080a",
+        "record_id": "8fc697ed-418a-485d-b5aa-c81ab899d866",
         "injected_target": false,
         "correction_cid": null,
         "submitted": false
@@ -316,13 +316,13 @@
           {
             "qid": "L-G-11",
             "document": "heldout_04_实习生管理与转正指引.md",
-            "doc_id": "eb42c41d-04c1-4bd3-acbe-37a368877f38",
+            "doc_id": "d29e3c6f-b1d7-483d-8aaf-f6dc7c4520cc",
             "chunks": 14
           },
           {
             "qid": "L-G-10",
             "document": "heldout_03_远程办公管理办法(试行).md",
-            "doc_id": "74bb4fbe-e5d0-4a1e-9815-24fc1682f075",
+            "doc_id": "d1f5899e-d4bc-4681-a85c-87490638c352",
             "chunks": 13
           }
         ],
@@ -335,7 +335,7 @@
       }
     ],
     "cursor": 10,
-    "elapsed_sec": 2.6
+    "elapsed_sec": 1.9
   },
   "injection": {
     "worker": {

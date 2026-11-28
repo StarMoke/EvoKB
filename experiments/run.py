@@ -560,7 +560,13 @@ def eval_split_path(split: str) -> Path:
 def phase_eval(state: dict, group: dict, args) -> dict:
     from app.config import settings
     from app.rag.qa import RULE_VERSION, get_engine
-    from experiments.judging import JUDGE_VERSION, judge, print_table, summarize
+    from experiments.judging import (
+        EXPERIMENT_JUDGE_VERSION,
+        classify_outcome,
+        judge_for_experiment,
+        print_table,
+        summarize,
+    )
     from experiments.plan import load_jsonl
 
     split = args.split
@@ -594,8 +600,9 @@ def phase_eval(state: dict, group: dict, args) -> dict:
         res = engine.ask(state["kb_id"], item["question"], top_k=int(group["top_k"]),
                          persist=False, record_gap=False)
         asked_ms = int((time.perf_counter() - t0) * 1000)
-        verdict = judge(engine.llm, item, res["answer"])
-        mark = "?" if verdict["correct"] is None else ("✓" if verdict["correct"] else "✗")
+        verdict = judge_for_experiment(engine.llm, item, res["answer"])
+        outcome = classify_outcome(verdict["correct"], res["answer_status"])
+        mark = {"correct": "✓", "refused": "◌", "wrong": "✗", "unjudged": "?"}[outcome]
         records.append({
             "qid": item["qid"],
             "type": item["type"],
@@ -612,6 +619,7 @@ def phase_eval(state: dict, group: dict, args) -> dict:
             "citation_experiences": [c.get("experience_id") for c in res["citations"]
                                      if c.get("source") == "experience"],
             "judge": verdict,
+            "outcome": outcome,
             "elapsed_ms": asked_ms,
         })
         print(f"[eval {i:>2}/{len(items)}] {mark} {item['qid']} status={res['answer_status']:<7}"
@@ -638,7 +646,11 @@ def phase_eval(state: dict, group: dict, args) -> dict:
             "limit": args.limit,
             "split": split,
             "kb_id": state["kb_id"],
-            "judge_version": JUDGE_VERSION,
+            "judge_version": EXPERIMENT_JUDGE_VERSION,
+            "judge_note": (
+                "judge-v2：gap 题型允许「拒答」或「与标准答案一致」；Day 9 的 A 组基线用的是 "
+                "judge-v1（gap 必须拒答），两组数字不要直接比"
+            ),
             "rule_version": RULE_VERSION,
             "database_url": settings.database_url,
             "chroma_path": settings.chroma_path,

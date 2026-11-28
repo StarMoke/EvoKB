@@ -28,6 +28,7 @@ from app.utils.console import ensure_utf8_stdout  # noqa: E402
 PLAN = ROOT / "experiments/plan.py"
 GROUPS = ROOT / "experiments/groups.py"
 RUNNER = ROOT / "experiments/run.py"
+JUDGING = ROOT / "experiments/judging.py"
 
 MUTATIONS = {
     "M1 分层失效": (
@@ -78,6 +79,12 @@ MUTATIONS = {
         "    return index.get(_normalize_question(question))",
         "    return index.get(question)  # 变异：不规范化（缺口表存的是抹掉问号的版本）",
         "tests/test_experiment_plan.py::test_question_index_matches_normalized_gap_text",
+    ),
+    "M9 v2 退化成 v1（gap 又要求必须拒答）": (
+        JUDGING,
+        'TYPE_RULES_V2 = {**TYPE_RULES, "gap": GAP_RULE_V2}',
+        'TYPE_RULES_V2 = {**TYPE_RULES}  # 变异：gap 规则退回 v1',
+        "tests/test_experiment_judging.py::test_v2_only_changes_the_gap_rule",
     ),
 }
 
