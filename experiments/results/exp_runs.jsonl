@@ -1,3 +1,15 @@
 {"group": "B", "seed": 42, "limit": 10, "phases": ["setup", "learn", "inject", "eval"], "split": "learn", "updated_at": "2026-11-28T15:34:44", "results": "experiments/results/exp_B_s42_limit10_run.json"}
 {"group": "B", "seed": 42, "limit": 10, "phases": ["setup", "learn", "inject", "eval"], "split": "learn", "updated_at": "2026-11-28T15:42:18", "results": "experiments/results/exp_B_s42_limit10_run.json"}
 {"group": "B", "seed": 42, "limit": 10, "phases": ["setup", "learn", "inject", "eval"], "split": "learn", "updated_at": "2026-11-28T15:52:16", "results": "experiments/results/exp_B_s42_limit10_run.json"}
+{"group": "A", "seed": 42, "limit": null, "phases": ["setup", "learn", "inject"], "split": null, "updated_at": "2026-11-29T14:03:18", "results": "experiments/results/exp_A_s42_run.json"}
+{"group": "A", "seed": 43, "limit": null, "phases": ["setup", "learn", "inject"], "split": null, "updated_at": "2026-11-29T14:04:10", "results": "experiments/results/exp_A_s43_run.json"}
+{"group": "A", "seed": 44, "limit": null, "phases": ["setup", "learn", "inject"], "split": null, "updated_at": "2026-11-29T14:04:59", "results": "experiments/results/exp_A_s44_run.json"}
+{"group": "B", "seed": 42, "limit": null, "phases": ["setup", "learn", "inject"], "split": null, "updated_at": "2026-11-29T14:05:54", "results": "experiments/results/exp_B_s42_run.json"}
+{"group": "B", "seed": 43, "limit": null, "phases": ["setup", "learn", "inject"], "split": null, "updated_at": "2026-11-29T14:07:19", "results": "experiments/results/exp_B_s43_run.json"}
+{"group": "B", "seed": 44, "limit": null, "phases": ["setup", "learn", "inject"], "split": null, "updated_at": "2026-11-29T14:08:08", "results": "experiments/results/exp_B_s44_run.json"}
+{"group": "D", "seed": 42, "limit": null, "phases": ["setup", "learn", "inject"], "split": null, "updated_at": "2026-11-29T14:10:11", "results": "experiments/results/exp_D_s42_run.json"}
+{"group": "D", "seed": 43, "limit": null, "phases": ["setup", "learn", "inject"], "split": null, "updated_at": "2026-11-29T14:12:09", "results": "experiments/results/exp_D_s43_run.json"}
+{"group": "D", "seed": 44, "limit": null, "phases": ["setup", "learn", "inject"], "split": null, "updated_at": "2026-11-29T14:13:59", "results": "experiments/results/exp_D_s44_run.json"}
+{"group": "C-auto", "seed": 42, "limit": null, "phases": ["setup", "learn", "inject"], "split": null, "updated_at": "2026-11-29T14:15:23", "results": "experiments/results/exp_C-auto_s42_run.json"}
+{"group": "C-auto", "seed": 43, "limit": null, "phases": ["setup", "learn", "inject"], "split": null, "updated_at": "2026-11-29T14:21:36", "results": "experiments/results/exp_C-auto_s43_run.json"}
+{"group": "C-auto", "seed": 44, "limit": null, "phases": ["setup", "learn", "inject"], "split": null, "updated_at": "2026-11-29T14:22:54", "results": "experiments/results/exp_C-auto_s44_run.json"}

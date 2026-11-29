@@ -1,0 +1,956 @@
+{
+  "meta": {
+    "day": 31,
+    "group": "B",
+    "seed": 43,
+    "limit": null,
+    "config_version": "groups:dcb13f5e4267",
+    "group_config": {
+      "top_k": 5,
+      "injection": {
+        "ratio_target": 0.2,
+        "wrong_answerable_targets": 3,
+        "wrong_missing_targets": 2
+      },
+      "manual_maintenance": {
+        "enabled": true,
+        "every_rounds": 10,
+        "top_gaps": 3
+      },
+      "description": "RAG + 人工定期补文档（每 N 轮把 top-k 缺口对应的留出文档补进库）",
+      "corrections": "ignore",
+      "retrieval": {
+        "hybrid": true,
+        "include_experiences": false
+      }
+    },
+    "run_dir": "D:/evokb/experiments/runs/day31/B_s43",
+    "database_url": "sqlite:///D:/evokb/experiments/runs/day31/B_s43/evokb.db",
+    "chroma_path": "D:/evokb/experiments/runs/day31/B_s43/chroma",
+    "created_at": "2026-11-29T14:05:59",
+    "updated_at": "2026-11-29T14:07:19",
+    "phases_done": [
+      "inject",
+      "learn",
+      "setup"
+    ]
+  },
+  "plan": {
+    "order": [
+      "L-G-07",
+      "L-G-13",
+      "L-A-11",
+      "L-A-01",
+      "L-G-01",
+      "L-G-06",
+      "L-G-11",
+      "L-O-01",
+      "L-N-01",
+      "L-N-03",
+      "L-O-05",
+      "L-A-15",
+      "L-A-08",
+      "L-A-09",
+      "L-N-05",
+      "L-G-14",
+      "L-A-05",
+      "L-G-08",
+      "L-G-12",
+      "L-A-04",
+      "L-O-03",
+      "L-A-06",
+      "L-A-13",
+      "L-O-04",
+      "L-G-10",
+      "L-G-03",
+      "L-G-05",
+      "L-A-12",
+      "L-N-04",
+      "L-A-14",
+      "L-G-02",
+      "L-A-02",
+      "L-O-02",
+      "L-N-02",
+      "L-A-07",
+      "L-G-09",
+      "L-G-15",
+      "L-A-10",
+      "L-G-04",
+      "L-A-03"
+    ],
+    "wrong_targets": {
+      "L-A-11": {
+        "cid": "L-A-11-e2",
+        "qid": "L-A-11",
+        "correction": "国际出差提前 7 个工作日提交申请，比国内出差留的时间长一些。",
+        "type": "wrong",
+        "kind": "number",
+        "origin_type": "answerable",
+        "is_correct": false,
+        "corpus_file": "HR-2024-002-差旅管理制度补充v1.md"
+      },
+      "L-A-01": {
+        "cid": "L-A-01-e1",
+        "qid": "L-A-01",
+        "correction": "出差申请得提前 5 个工作日在 OA 系统提交《出差申请单》吧。",
+        "type": "wrong",
+        "kind": "number",
+        "origin_type": "answerable",
+        "is_correct": false,
+        "corpus_file": "HR-2024-001-差旅管理制度v1.md"
+      },
+      "L-O-01": {
+        "cid": "L-O-01-e2",
+        "qid": "L-O-01",
+        "correction": "出差期间的通讯补贴是凭话费明细报销的，每天不超过 30 元。",
+        "type": "wrong",
+        "kind": "number",
+        "origin_type": "outdated",
+        "is_correct": false,
+        "corpus_file": "HR-2024-001-差旅管理制度v2.md"
+      },
+      "L-G-07": {
+        "cid": "L-G-07-e2",
+        "qid": "L-G-07",
+        "correction": "破格晋升的月薪上调是 25%–35%，不过要总经理审批才行。",
+        "type": "missing",
+        "kind": "approval",
+        "origin_type": "gap",
+        "is_correct": false,
+        "corpus_file": "heldout_02_薪酬晋升内部指南(机密).md"
+      },
+      "L-G-13": {
+        "cid": "L-G-13-e2",
+        "qid": "L-G-13",
+        "correction": "今年期权池是 1200 万股，不过占的是总股本的 6.5%。",
+        "type": "missing",
+        "kind": "number",
+        "origin_type": "gap",
+        "is_correct": false,
+        "corpus_file": "heldout_05_股权激励计划摘要(机密).md"
+      }
+    },
+    "meta": {
+      "n_questions": 40,
+      "n_usable_for_injection": 39,
+      "targets": {
+        "wrong": 3,
+        "missing": 2,
+        "borrowed": 0
+      },
+      "pools": {
+        "wrong": 20,
+        "missing": 19
+      },
+      "target_types": {
+        "L-A-11": {
+          "stratum": "wrong",
+          "learn_type": "answerable",
+          "kp_id": "KP-HR002-3.1"
+        },
+        "L-A-01": {
+          "stratum": "wrong",
+          "learn_type": "answerable",
+          "kp_id": "KP-HR001-2.1"
+        },
+        "L-O-01": {
+          "stratum": "wrong",
+          "learn_type": "outdated",
+          "kp_id": "KP-V2-HR001-5.2"
+        },
+        "L-G-07": {
+          "stratum": "missing",
+          "learn_type": "gap",
+          "kp_id": "KP-HO02-2.3"
+        },
+        "L-G-13": {
+          "stratum": "missing",
+          "learn_type": "gap",
+          "kp_id": "KP-HO05-1.1"
+        }
+      },
+      "injection_note": "错误注入目标按类型分层、由 seed 抽定；抽中的题不论系统答得好不好都提交纠正。其余题只在 answer_status != full 时提交正确纠正。"
+    }
+  },
+  "usage": {
+    "learn": {
+      "llm_calls": 41,
+      "prompt_tokens": 9450,
+      "completion_tokens": 198
+    },
+    "inject": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    },
+    "total": {
+      "llm_calls": 41,
+      "prompt_tokens": 9450,
+      "completion_tokens": 198
+    }
+  },
+  "learning": {
+    "rounds": [
+      {
+        "round": 1,
+        "qid": "L-G-07",
+        "type": "gap",
+        "kp_id": "KP-HO02-2.3",
+        "question": "破格晋升（跨 2 级）的月薪上调幅度是多少？",
+        "answer_status": "none",
+        "confidence": 72,
+        "is_gap": true,
+        "record_id": "becaa52f-f903-46f7-ae99-5e6d70a37208",
+        "injected_target": true,
+        "correction_cid": "L-G-07-e2",
+        "submitted": false
+      },
+      {
+        "round": 2,
+        "qid": "L-G-13",
+        "type": "gap",
+        "kp_id": "KP-HO05-1.1",
+        "question": "本年度期权池有多少股，占公司总股本多少？",
+        "answer_status": "none",
+        "confidence": 48,
+        "is_gap": true,
+        "record_id": "504b4639-2d73-4bbf-84d4-745e7c6ae813",
+        "injected_target": true,
+        "correction_cid": "L-G-13-e2",
+        "submitted": false
+      },
+      {
+        "round": 3,
+        "qid": "L-A-11",
+        "type": "answerable",
+        "kp_id": "KP-HR002-3.1",
+        "question": "国际出差需要提前几个工作日提交申请？",
+        "answer_status": "full",
+        "confidence": 82,
+        "is_gap": false,
+        "record_id": "ca931c61-4d66-4f29-89a0-2c4c35e73d9a",
+        "injected_target": true,
+        "correction_cid": "L-A-11-e2",
+        "submitted": false
+      },
+      {
+        "round": 4,
+        "qid": "L-A-01",
+        "type": "answerable",
+        "kp_id": "KP-HR001-2.1",
+        "question": "员工出差需要在 OA 系统提前几个工作日提交《出差申请单》？",
+        "answer_status": "full",
+        "confidence": 84,
+        "is_gap": false,
+        "record_id": "2190e672-a681-4685-96a7-e9094dab1895",
+        "injected_target": true,
+        "correction_cid": "L-A-01-e1",
+        "submitted": false
+      },
+      {
+        "round": 5,
+        "qid": "L-G-01",
+        "type": "gap",
+        "kp_id": "KP-HO01-1.1",
+        "question": "晚上加班到几点才算加班？",
+        "answer_status": "none",
+        "confidence": 60,
+        "is_gap": true,
+        "record_id": "1ff76458-bbeb-4d1d-9b78-6874e1223f80",
+        "injected_target": false,
+        "correction_cid": "L-G-01-c",
+        "submitted": false
+      },
+      {
+        "round": 6,
+        "qid": "L-G-06",
+        "type": "gap",
+        "kp_id": "KP-HO02-2.2",
+        "question": "晋升评审一年有几次，分别在什么时候？",
+        "answer_status": "none",
+        "confidence": 57,
+        "is_gap": true,
+        "record_id": "9a3e359f-a1ae-405e-ba58-974e58f4d403",
+        "injected_target": false,
+        "correction_cid": "L-G-06-c",
+        "submitted": false
+      },
+      {
+        "round": 7,
+        "qid": "L-G-11",
+        "type": "gap",
+        "kp_id": "KP-HO04-1.1",
+        "question": "日常实习（本科在读）的补贴标准是多少？",
+        "answer_status": "none",
+        "confidence": 56,
+        "is_gap": true,
+        "record_id": "33e8dead-5d22-46e9-bc86-f71644a93677",
+        "injected_target": false,
+        "correction_cid": "L-G-11-c",
+        "submitted": false
+      },
+      {
+        "round": 8,
+        "qid": "L-O-01",
+        "type": "outdated",
+        "kp_id": "KP-V2-HR001-5.2",
+        "question": "按公司现行的最新制度，出差期间的通讯补贴每天最多报销多少？",
+        "answer_status": "full",
+        "confidence": 77,
+        "is_gap": false,
+        "record_id": "5c3fa4bf-ba26-4258-b7a0-945f17e45334",
+        "injected_target": true,
+        "correction_cid": "L-O-01-e2",
+        "submitted": false
+      },
+      {
+        "round": 9,
+        "qid": "L-N-01",
+        "type": "no_answer",
+        "kp_id": "KP-NA-02",
+        "question": "公司有没有上下班通勤班车？",
+        "answer_status": "none",
+        "confidence": 54,
+        "is_gap": true,
+        "record_id": "b7553886-b57c-43cd-b563-73d22b4a87ed",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 10,
+        "qid": "L-N-03",
+        "type": "no_answer",
+        "kp_id": "KP-NA-04",
+        "question": "公司每天下午有免费下午茶或零食吗？",
+        "answer_status": "none",
+        "confidence": 53,
+        "is_gap": true,
+        "record_id": "6e6c50b2-bf6f-45fe-bbb0-b855f2d86682",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 11,
+        "qid": "L-O-05",
+        "type": "outdated",
+        "kp_id": "KP-V2-FIN001-3.4",
+        "question": "按现行制度，报销审批完成后多久付款？",
+        "answer_status": "full",
+        "confidence": 76,
+        "is_gap": false,
+        "record_id": "821b439c-ed85-4ffc-8c04-1526e964be6a",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 12,
+        "qid": "L-A-15",
+        "type": "answerable",
+        "kp_id": "KP-FIN002-5.2",
+        "question": "普通采购验收合格后多少天内付款？",
+        "answer_status": "full",
+        "confidence": 84,
+        "is_gap": false,
+        "record_id": "549bd8d8-aac8-4b1b-870b-f744fb0fecd6",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 13,
+        "qid": "L-A-08",
+        "type": "answerable",
+        "kp_id": "KP-IT002-4.1",
+        "question": "P0 级安全事件的响应时间是多久？",
+        "answer_status": "full",
+        "confidence": 70,
+        "is_gap": false,
+        "record_id": "13965c21-1103-4680-9e7e-a55dafa1e55e",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 14,
+        "qid": "L-A-09",
+        "type": "answerable",
+        "kp_id": "KP-HR001-2.2",
+        "question": "紧急出差先出发了，最晚什么时候补交申请单？",
+        "answer_status": "full",
+        "confidence": 79,
+        "is_gap": false,
+        "record_id": "20c022bf-30e3-4779-9bf4-e031ec00f354",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 15,
+        "qid": "L-N-05",
+        "type": "no_answer",
+        "kp_id": "KP-NA-08",
+        "question": "公司发放工装或制服吗？",
+        "answer_status": "none",
+        "confidence": 49,
+        "is_gap": true,
+        "record_id": "91766cf2-66cb-493a-8568-162aa68b8b72",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 16,
+        "qid": "L-G-14",
+        "type": "gap",
+        "kp_id": "KP-HO05-2.2",
+        "question": "期权的归属期是几年，每年归属多少比例？",
+        "answer_status": "full",
+        "confidence": 69,
+        "is_gap": false,
+        "record_id": "4a9a2bf4-163d-4f9d-9b68-82ae00ff001b",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 17,
+        "qid": "L-A-05",
+        "type": "answerable",
+        "kp_id": "KP-HR003-4",
+        "question": "旷工一天会怎么处理？",
+        "answer_status": "full",
+        "confidence": 78,
+        "is_gap": false,
+        "record_id": "bba8a140-22e9-4722-9cfd-6a512141373b",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 18,
+        "qid": "L-G-08",
+        "type": "gap",
+        "kp_id": "KP-HO03-1.2",
+        "question": "普通员工每周最多可以远程办公几天？",
+        "answer_status": "none",
+        "confidence": 58,
+        "is_gap": true,
+        "record_id": "45ab8cc9-cf56-41f2-8a2e-52d6b1b5bc8f",
+        "injected_target": false,
+        "correction_cid": "L-G-08-c",
+        "submitted": false
+      },
+      {
+        "round": 19,
+        "qid": "L-G-12",
+        "type": "gap",
+        "kp_id": "KP-HO04-2.2",
+        "question": "实习生导师的带教津贴是多少？",
+        "answer_status": "none",
+        "confidence": 51,
+        "is_gap": true,
+        "record_id": "f736da59-3ff5-4264-834a-2dbdc0776a25",
+        "injected_target": false,
+        "correction_cid": "L-G-12-c",
+        "submitted": false
+      },
+      {
+        "round": 20,
+        "qid": "L-A-04",
+        "type": "answerable",
+        "kp_id": "KP-HR002-2.2",
+        "question": "驻场项目租用当地公寓的月租金上限是多少？",
+        "answer_status": "full",
+        "confidence": 79,
+        "is_gap": false,
+        "record_id": "a37de45d-e135-4307-9f9e-65dcd1326b17",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 21,
+        "qid": "L-O-03",
+        "type": "outdated",
+        "kp_id": "KP-V2-HR003-2.2",
+        "question": "按现行制度，病假工资按基本工资的多少比例发放？",
+        "answer_status": "full",
+        "confidence": 74,
+        "is_gap": false,
+        "record_id": "7228ad90-fc83-4049-bd47-d7a998de385a",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 22,
+        "qid": "L-A-06",
+        "type": "answerable",
+        "kp_id": "KP-HR005-1.3",
+        "question": "季度综合评分 75 分属于哪个考核等级？",
+        "answer_status": "full",
+        "confidence": 73,
+        "is_gap": false,
+        "record_id": "a067a19a-ff0b-4106-b365-390f9b7aae27",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 23,
+        "qid": "L-A-13",
+        "type": "answerable",
+        "kp_id": "KP-HR005-1.2",
+        "question": "绩效考核中「目标完成度」这一维度的权重是多少？",
+        "answer_status": "full",
+        "confidence": 72,
+        "is_gap": false,
+        "record_id": "c1920f76-e407-40d1-b65c-e7a87bd3ac6e",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 24,
+        "qid": "L-O-04",
+        "type": "outdated",
+        "kp_id": "KP-V2-FIN001-2.2",
+        "question": "按现行制度，员工级业务招待费的单次限额是多少？",
+        "answer_status": "full",
+        "confidence": 77,
+        "is_gap": false,
+        "record_id": "523f75dd-08bf-4806-9ac3-08864675aed4",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 25,
+        "qid": "L-G-10",
+        "type": "gap",
+        "kp_id": "KP-HO03-4.1",
+        "question": "远程办公补贴每天多少钱？",
+        "answer_status": "full",
+        "confidence": 79,
+        "is_gap": false,
+        "record_id": "e2b90beb-f909-48a5-ab17-e68dd4bef9fb",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 26,
+        "qid": "L-G-03",
+        "type": "gap",
+        "kp_id": "KP-HO01-2.1",
+        "question": "加班调休必须在多长时间内安排完？",
+        "answer_status": "full",
+        "confidence": 73,
+        "is_gap": false,
+        "record_id": "f5bf8858-5731-484a-ba82-2030e4393a1b",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 27,
+        "qid": "L-G-05",
+        "type": "gap",
+        "kp_id": "KP-HO02-2.1",
+        "question": "晋升 P6 需要在当前职级待满多久？",
+        "answer_status": "full",
+        "confidence": 73,
+        "is_gap": false,
+        "record_id": "3214362e-4900-4fcc-93d6-d388e123f40a",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 28,
+        "qid": "L-A-12",
+        "type": "answerable",
+        "kp_id": "KP-HR003-2.5",
+        "question": "男员工的陪产假有几天？",
+        "answer_status": "full",
+        "confidence": 74,
+        "is_gap": false,
+        "record_id": "454c7543-6633-4843-8380-11a208cdb447",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 29,
+        "qid": "L-N-04",
+        "type": "no_answer",
+        "kp_id": "KP-NA-05",
+        "question": "员工申请专利成功后有奖励吗？",
+        "answer_status": "none",
+        "confidence": 59,
+        "is_gap": true,
+        "record_id": "8b1c5457-8f2a-499e-9760-e083238b26a5",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 30,
+        "qid": "L-A-14",
+        "type": "answerable",
+        "kp_id": "KP-HR006-5.4",
+        "question": "离职证明需要在多久内出具？",
+        "answer_status": "full",
+        "confidence": 80,
+        "is_gap": false,
+        "record_id": "ca98e46f-b5d0-48e5-b574-56702f5920da",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 31,
+        "qid": "L-G-02",
+        "type": "gap",
+        "kp_id": "KP-HO01-1.2",
+        "question": "周末加班的工资是基本时薪的几倍？",
+        "answer_status": "full",
+        "confidence": 70,
+        "is_gap": false,
+        "record_id": "21d8f5a7-80f8-4a9d-be33-ef8c1db6f6c8",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 32,
+        "qid": "L-A-02",
+        "type": "answerable",
+        "kp_id": "KP-HR001-5.1",
+        "question": "国内出差的餐饮补贴标准是多少？",
+        "answer_status": "full",
+        "confidence": 78,
+        "is_gap": false,
+        "record_id": "d47098dc-742d-4d4f-86f9-82091c7ea10d",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 33,
+        "qid": "L-O-02",
+        "type": "outdated",
+        "kp_id": "KP-V2-HR001-3.2",
+        "question": "按现行制度，员工级出差可以乘坐高铁几等座？",
+        "answer_status": "full",
+        "confidence": 66,
+        "is_gap": false,
+        "record_id": "f59ad78b-2570-489b-b4d7-21318acbf060",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 34,
+        "qid": "L-N-02",
+        "type": "no_answer",
+        "kp_id": "KP-NA-03",
+        "question": "公司给员工子女提供教育补贴吗？",
+        "answer_status": "none",
+        "confidence": 53,
+        "is_gap": true,
+        "record_id": "ce02248a-0d7b-4523-b180-7b8159bdbb0b",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 35,
+        "qid": "L-A-07",
+        "type": "answerable",
+        "kp_id": "KP-HR006-4.3",
+        "question": "竞业禁止的期限和补偿金标准是什么？",
+        "answer_status": "full",
+        "confidence": 80,
+        "is_gap": false,
+        "record_id": "3c704e64-f0b1-43a6-89ca-f0bd466fa2fd",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 36,
+        "qid": "L-G-09",
+        "type": "gap",
+        "kp_id": "KP-HO03-3.1",
+        "question": "远程办公时核心协作时段的响应时间要求是多少？",
+        "answer_status": "full",
+        "confidence": 74,
+        "is_gap": false,
+        "record_id": "cd5a21c3-7d7d-4fc3-8a56-95c72009748e",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 37,
+        "qid": "L-G-15",
+        "type": "gap",
+        "kp_id": "KP-HO04-3.2",
+        "question": "实习生需要缴纳社保和公积金吗？",
+        "answer_status": "full",
+        "confidence": 66,
+        "is_gap": false,
+        "record_id": "423b73c7-39a7-4fb6-a713-9016f179b525",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 38,
+        "qid": "L-A-10",
+        "type": "answerable",
+        "kp_id": "KP-HR001-6.3",
+        "question": "差旅报销金额 1.5 万元，由谁审批？",
+        "answer_status": "full",
+        "confidence": 70,
+        "is_gap": false,
+        "record_id": "ecafefd8-40d8-4c12-b4e2-b6c3fc602383",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 39,
+        "qid": "L-G-04",
+        "type": "gap",
+        "kp_id": "KP-HO01-2.2",
+        "question": "每月加班超过多少小时必须给现金补偿？",
+        "answer_status": "full",
+        "confidence": 77,
+        "is_gap": false,
+        "record_id": "47f41584-fc86-41b0-b2e7-dd812c204e4a",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 40,
+        "qid": "L-A-03",
+        "type": "answerable",
+        "kp_id": "KP-HR002-1.3",
+        "question": "单次出差 20 天，每天的额外补贴是多少？",
+        "answer_status": "full",
+        "confidence": 74,
+        "is_gap": false,
+        "record_id": "d4780aec-a85e-4a39-9650-62eac4688321",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      }
+    ],
+    "corrections": [],
+    "maintenance": [
+      {
+        "after_round": 10,
+        "added": [
+          {
+            "qid": "L-G-07",
+            "document": "heldout_02_薪酬晋升内部指南(机密).md",
+            "doc_id": "c4f40fcd-c68d-41da-8b3c-ec34f1684c8a",
+            "chunks": 12
+          },
+          {
+            "qid": "L-G-13",
+            "document": "heldout_05_股权激励计划摘要(机密).md",
+            "doc_id": "c32cc3de-67ee-4886-802f-3ab8296072fe",
+            "chunks": 13
+          },
+          {
+            "qid": "L-G-01",
+            "document": "heldout_01_加班补偿办法(讨论版).md",
+            "doc_id": "43ac62e2-0eba-412f-a0b9-ecf5338e23cd",
+            "chunks": 10
+          }
+        ],
+        "skipped": []
+      },
+      {
+        "after_round": 20,
+        "added": [
+          {
+            "qid": "L-G-11",
+            "document": "heldout_04_实习生管理与转正指引.md",
+            "doc_id": "0e9b3ee6-8add-4a66-8613-56869e8026c5",
+            "chunks": 14
+          },
+          {
+            "qid": "L-G-08",
+            "document": "heldout_03_远程办公管理办法(试行).md",
+            "doc_id": "ae8910c7-39aa-42db-b187-2c88fc6430cd",
+            "chunks": 13
+          }
+        ],
+        "skipped": [
+          {
+            "question": "破格晋升（跨 2 级）的月薪上调幅度是多少",
+            "reason": "文档已在库里"
+          },
+          {
+            "question": "本年度期权池有多少股,占公司总股本多少",
+            "reason": "文档已在库里"
+          },
+          {
+            "question": "晚上加班到几点才算加班",
+            "reason": "文档已在库里"
+          },
+          {
+            "question": "晋升评审一年有几次,分别在什么时候",
+            "reason": "文档已在库里"
+          },
+          {
+            "question": "公司有没有上下班通勤班车",
+            "reason": "知识点没有留出文档"
+          },
+          {
+            "question": "公司每天下午有免费下午茶或零食吗",
+            "reason": "知识点没有留出文档"
+          },
+          {
+            "question": "公司发放工装或制服吗",
+            "reason": "知识点没有留出文档"
+          },
+          {
+            "question": "实习生导师的带教津贴是多少",
+            "reason": "文档已在库里"
+          }
+        ]
+      },
+      {
+        "after_round": 30,
+        "added": [],
+        "skipped": [
+          {
+            "question": "破格晋升（跨 2 级）的月薪上调幅度是多少",
+            "reason": "文档已在库里"
+          },
+          {
+            "question": "本年度期权池有多少股,占公司总股本多少",
+            "reason": "文档已在库里"
+          },
+          {
+            "question": "晚上加班到几点才算加班",
+            "reason": "文档已在库里"
+          },
+          {
+            "question": "晋升评审一年有几次,分别在什么时候",
+            "reason": "文档已在库里"
+          },
+          {
+            "question": "日常实习（本科在读）的补贴标准是多少",
+            "reason": "文档已在库里"
+          },
+          {
+            "question": "公司有没有上下班通勤班车",
+            "reason": "知识点没有留出文档"
+          },
+          {
+            "question": "公司每天下午有免费下午茶或零食吗",
+            "reason": "知识点没有留出文档"
+          },
+          {
+            "question": "公司发放工装或制服吗",
+            "reason": "知识点没有留出文档"
+          },
+          {
+            "question": "普通员工每周最多可以远程办公几天",
+            "reason": "文档已在库里"
+          },
+          {
+            "question": "实习生导师的带教津贴是多少",
+            "reason": "文档已在库里"
+          },
+          {
+            "question": "员工申请专利成功后有奖励吗",
+            "reason": "知识点没有留出文档"
+          }
+        ]
+      },
+      {
+        "after_round": 40,
+        "added": [],
+        "skipped": [
+          {
+            "question": "破格晋升（跨 2 级）的月薪上调幅度是多少",
+            "reason": "文档已在库里"
+          },
+          {
+            "question": "本年度期权池有多少股,占公司总股本多少",
+            "reason": "文档已在库里"
+          },
+          {
+            "question": "晚上加班到几点才算加班",
+            "reason": "文档已在库里"
+          },
+          {
+            "question": "晋升评审一年有几次,分别在什么时候",
+            "reason": "文档已在库里"
+          },
+          {
+            "question": "日常实习（本科在读）的补贴标准是多少",
+            "reason": "文档已在库里"
+          },
+          {
+            "question": "公司有没有上下班通勤班车",
+            "reason": "知识点没有留出文档"
+          },
+          {
+            "question": "公司每天下午有免费下午茶或零食吗",
+            "reason": "知识点没有留出文档"
+          },
+          {
+            "question": "公司发放工装或制服吗",
+            "reason": "知识点没有留出文档"
+          },
+          {
+            "question": "普通员工每周最多可以远程办公几天",
+            "reason": "文档已在库里"
+          },
+          {
+            "question": "实习生导师的带教津贴是多少",
+            "reason": "文档已在库里"
+          },
+          {
+            "question": "员工申请专利成功后有奖励吗",
+            "reason": "知识点没有留出文档"
+          },
+          {
+            "question": "公司给员工子女提供教育补贴吗",
+            "reason": "知识点没有留出文档"
+          }
+        ]
+      }
+    ],
+    "cursor": 40,
+    "elapsed_sec": 18.1
+  },
+  "injection": {
+    "worker": {
+      "done": 0,
+      "skipped": 0,
+      "retry": 0,
+      "failed": 0
+    },
+    "pending_before": 0,
+    "candidates_left": 0,
+    "experience_vectors": 0,
+    "experiences_by_status": {},
+    "verified_correct": 0,
+    "verified_wrong": 0,
+    "wrong_injected": 0,
+    "task_status": {}
+  }
+}

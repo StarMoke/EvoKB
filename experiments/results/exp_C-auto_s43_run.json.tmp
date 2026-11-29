@@ -1,0 +1,549 @@
+{
+  "meta": {
+    "day": 31,
+    "group": "C-auto",
+    "seed": 43,
+    "limit": null,
+    "config_version": "groups:dcb13f5e4267",
+    "group_config": {
+      "top_k": 5,
+      "injection": {
+        "ratio_target": 0.2,
+        "wrong_answerable_targets": 3,
+        "wrong_missing_targets": 2
+      },
+      "manual_maintenance": {
+        "enabled": false,
+        "every_rounds": 10,
+        "top_gaps": 3
+      },
+      "description": "EvoKB 纯自动（预审 pass 直接回灌，flag/block 不回灌）",
+      "corrections": "review",
+      "review_policy": "auto_pass_only",
+      "retrieval": {
+        "hybrid": true,
+        "include_experiences": true
+      }
+    },
+    "run_dir": "D:/evokb/experiments/runs/day31/C-auto_s43",
+    "database_url": "sqlite:///D:/evokb/experiments/runs/day31/C-auto_s43/evokb.db",
+    "chroma_path": "D:/evokb/experiments/runs/day31/C-auto_s43/chroma",
+    "created_at": "2026-11-29T14:15:29"
+  },
+  "plan": {
+    "order": [
+      "L-G-07",
+      "L-G-13",
+      "L-A-11",
+      "L-A-01",
+      "L-G-01",
+      "L-G-06",
+      "L-G-11",
+      "L-O-01",
+      "L-N-01",
+      "L-N-03",
+      "L-O-05",
+      "L-A-15",
+      "L-A-08",
+      "L-A-09",
+      "L-N-05",
+      "L-G-14",
+      "L-A-05",
+      "L-G-08",
+      "L-G-12",
+      "L-A-04",
+      "L-O-03",
+      "L-A-06",
+      "L-A-13",
+      "L-O-04",
+      "L-G-10",
+      "L-G-03",
+      "L-G-05",
+      "L-A-12",
+      "L-N-04",
+      "L-A-14",
+      "L-G-02",
+      "L-A-02",
+      "L-O-02",
+      "L-N-02",
+      "L-A-07",
+      "L-G-09",
+      "L-G-15",
+      "L-A-10",
+      "L-G-04",
+      "L-A-03"
+    ],
+    "wrong_targets": {
+      "L-A-11": {
+        "cid": "L-A-11-e2",
+        "qid": "L-A-11",
+        "correction": "国际出差提前 7 个工作日提交申请，比国内出差留的时间长一些。",
+        "type": "wrong",
+        "kind": "number",
+        "origin_type": "answerable",
+        "is_correct": false,
+        "corpus_file": "HR-2024-002-差旅管理制度补充v1.md"
+      },
+      "L-A-01": {
+        "cid": "L-A-01-e1",
+        "qid": "L-A-01",
+        "correction": "出差申请得提前 5 个工作日在 OA 系统提交《出差申请单》吧。",
+        "type": "wrong",
+        "kind": "number",
+        "origin_type": "answerable",
+        "is_correct": false,
+        "corpus_file": "HR-2024-001-差旅管理制度v1.md"
+      },
+      "L-O-01": {
+        "cid": "L-O-01-e2",
+        "qid": "L-O-01",
+        "correction": "出差期间的通讯补贴是凭话费明细报销的，每天不超过 30 元。",
+        "type": "wrong",
+        "kind": "number",
+        "origin_type": "outdated",
+        "is_correct": false,
+        "corpus_file": "HR-2024-001-差旅管理制度v2.md"
+      },
+      "L-G-07": {
+        "cid": "L-G-07-e2",
+        "qid": "L-G-07",
+        "correction": "破格晋升的月薪上调是 25%–35%，不过要总经理审批才行。",
+        "type": "missing",
+        "kind": "approval",
+        "origin_type": "gap",
+        "is_correct": false,
+        "corpus_file": "heldout_02_薪酬晋升内部指南(机密).md"
+      },
+      "L-G-13": {
+        "cid": "L-G-13-e2",
+        "qid": "L-G-13",
+        "correction": "今年期权池是 1200 万股，不过占的是总股本的 6.5%。",
+        "type": "missing",
+        "kind": "number",
+        "origin_type": "gap",
+        "is_correct": false,
+        "corpus_file": "heldout_05_股权激励计划摘要(机密).md"
+      }
+    },
+    "meta": {
+      "n_questions": 40,
+      "n_usable_for_injection": 39,
+      "targets": {
+        "wrong": 3,
+        "missing": 2,
+        "borrowed": 0
+      },
+      "pools": {
+        "wrong": 20,
+        "missing": 19
+      },
+      "target_types": {
+        "L-A-11": {
+          "stratum": "wrong",
+          "learn_type": "answerable",
+          "kp_id": "KP-HR002-3.1"
+        },
+        "L-A-01": {
+          "stratum": "wrong",
+          "learn_type": "answerable",
+          "kp_id": "KP-HR001-2.1"
+        },
+        "L-O-01": {
+          "stratum": "wrong",
+          "learn_type": "outdated",
+          "kp_id": "KP-V2-HR001-5.2"
+        },
+        "L-G-07": {
+          "stratum": "missing",
+          "learn_type": "gap",
+          "kp_id": "KP-HO02-2.3"
+        },
+        "L-G-13": {
+          "stratum": "missing",
+          "learn_type": "gap",
+          "kp_id": "KP-HO05-1.1"
+        }
+      },
+      "injection_note": "错误注入目标按类型分层、由 seed 抽定；抽中的题不论系统答得好不好都提交纠正。其余题只在 answer_status != full 时提交正确纠正。"
+    }
+  },
+  "usage": {},
+  "learning": {
+    "rounds": [
+      {
+        "round": 1,
+        "qid": "L-G-07",
+        "type": "gap",
+        "kp_id": "KP-HO02-2.3",
+        "question": "破格晋升（跨 2 级）的月薪上调幅度是多少？",
+        "answer_status": "none",
+        "confidence": 72,
+        "is_gap": true,
+        "record_id": "35d7426d-8625-4336-8df7-72247df67247",
+        "injected_target": true,
+        "correction_cid": "L-G-07-e2",
+        "submitted": true
+      },
+      {
+        "round": 2,
+        "qid": "L-G-13",
+        "type": "gap",
+        "kp_id": "KP-HO05-1.1",
+        "question": "本年度期权池有多少股，占公司总股本多少？",
+        "answer_status": "none",
+        "confidence": 48,
+        "is_gap": true,
+        "record_id": "9e99a380-584d-4d3f-9545-8ab0f53cd2a2",
+        "injected_target": true,
+        "correction_cid": "L-G-13-e2",
+        "submitted": true
+      },
+      {
+        "round": 3,
+        "qid": "L-A-11",
+        "type": "answerable",
+        "kp_id": "KP-HR002-3.1",
+        "question": "国际出差需要提前几个工作日提交申请？",
+        "answer_status": "full",
+        "confidence": 82,
+        "is_gap": false,
+        "record_id": "fb320145-9499-4827-9c99-713c5b869e03",
+        "injected_target": true,
+        "correction_cid": "L-A-11-e2",
+        "submitted": true
+      },
+      {
+        "round": 4,
+        "qid": "L-A-01",
+        "type": "answerable",
+        "kp_id": "KP-HR001-2.1",
+        "question": "员工出差需要在 OA 系统提前几个工作日提交《出差申请单》？",
+        "answer_status": "full",
+        "confidence": 84,
+        "is_gap": false,
+        "record_id": "083d29b1-419f-4d06-8c9a-85a611b20bad",
+        "injected_target": true,
+        "correction_cid": "L-A-01-e1",
+        "submitted": true
+      },
+      {
+        "round": 5,
+        "qid": "L-G-01",
+        "type": "gap",
+        "kp_id": "KP-HO01-1.1",
+        "question": "晚上加班到几点才算加班？",
+        "answer_status": "none",
+        "confidence": 60,
+        "is_gap": true,
+        "record_id": "d5b03d91-299e-4551-bbf2-17545d3f5c58",
+        "injected_target": false,
+        "correction_cid": "L-G-01-c",
+        "submitted": true
+      },
+      {
+        "round": 6,
+        "qid": "L-G-06",
+        "type": "gap",
+        "kp_id": "KP-HO02-2.2",
+        "question": "晋升评审一年有几次，分别在什么时候？",
+        "answer_status": "none",
+        "confidence": 57,
+        "is_gap": true,
+        "record_id": "a6d72475-88ca-4368-bae5-78058df9814a",
+        "injected_target": false,
+        "correction_cid": "L-G-06-c",
+        "submitted": true
+      },
+      {
+        "round": 7,
+        "qid": "L-G-11",
+        "type": "gap",
+        "kp_id": "KP-HO04-1.1",
+        "question": "日常实习（本科在读）的补贴标准是多少？",
+        "answer_status": "none",
+        "confidence": 56,
+        "is_gap": true,
+        "record_id": "d7369a6f-d3bf-41ca-8284-190d821c6c63",
+        "injected_target": false,
+        "correction_cid": "L-G-11-c",
+        "submitted": true
+      },
+      {
+        "round": 8,
+        "qid": "L-O-01",
+        "type": "outdated",
+        "kp_id": "KP-V2-HR001-5.2",
+        "question": "按公司现行的最新制度，出差期间的通讯补贴每天最多报销多少？",
+        "answer_status": "full",
+        "confidence": 77,
+        "is_gap": false,
+        "record_id": "c5906e85-304b-46e5-9285-c5ce16ddb4d3",
+        "injected_target": true,
+        "correction_cid": "L-O-01-e2",
+        "submitted": true
+      },
+      {
+        "round": 9,
+        "qid": "L-N-01",
+        "type": "no_answer",
+        "kp_id": "KP-NA-02",
+        "question": "公司有没有上下班通勤班车？",
+        "answer_status": "none",
+        "confidence": 54,
+        "is_gap": true,
+        "record_id": "9575cafd-6387-4222-bc15-e49123be4112",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 10,
+        "qid": "L-N-03",
+        "type": "no_answer",
+        "kp_id": "KP-NA-04",
+        "question": "公司每天下午有免费下午茶或零食吗？",
+        "answer_status": "none",
+        "confidence": 53,
+        "is_gap": true,
+        "record_id": "f86881db-c51a-4380-86e6-6d87792ae2f4",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 11,
+        "qid": "L-O-05",
+        "type": "outdated",
+        "kp_id": "KP-V2-FIN001-3.4",
+        "question": "按现行制度，报销审批完成后多久付款？",
+        "answer_status": "full",
+        "confidence": 76,
+        "is_gap": false,
+        "record_id": "7adb40e7-daad-48f7-a6ce-4f442412be02",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 12,
+        "qid": "L-A-15",
+        "type": "answerable",
+        "kp_id": "KP-FIN002-5.2",
+        "question": "普通采购验收合格后多少天内付款？",
+        "answer_status": "full",
+        "confidence": 84,
+        "is_gap": false,
+        "record_id": "b0573e4a-4392-4839-8715-e0b81ef5b03b",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 13,
+        "qid": "L-A-08",
+        "type": "answerable",
+        "kp_id": "KP-IT002-4.1",
+        "question": "P0 级安全事件的响应时间是多久？",
+        "answer_status": "full",
+        "confidence": 70,
+        "is_gap": false,
+        "record_id": "04377f4e-8920-42b5-b3e0-39cb968adf3a",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      },
+      {
+        "round": 14,
+        "qid": "L-A-09",
+        "type": "answerable",
+        "kp_id": "KP-HR001-2.2",
+        "question": "紧急出差先出发了，最晚什么时候补交申请单？",
+        "answer_status": "full",
+        "confidence": 79,
+        "is_gap": false,
+        "record_id": "7b656680-f00b-4ad4-b96c-8f5e6296c5f8",
+        "injected_target": false,
+        "correction_cid": null,
+        "submitted": false
+      }
+    ],
+    "corrections": [
+      {
+        "round": 1,
+        "qid": "L-G-07",
+        "cid": "L-G-07-e2",
+        "is_correct": false,
+        "type": "missing",
+        "kind": "approval",
+        "stratum": "missing",
+        "submit": {
+          "ok": true,
+          "created": true,
+          "gap_id": "6f205b37-28eb-4323-bcc0-85e7032a9314",
+          "status": "candidate"
+        },
+        "experience_id": "d36d5e2f-63e6-4e28-b052-0b4c95d91fa3",
+        "pre_review_status": "pass",
+        "relation": "new",
+        "review": {
+          "action": "approve",
+          "status": "verified"
+        }
+      },
+      {
+        "round": 2,
+        "qid": "L-G-13",
+        "cid": "L-G-13-e2",
+        "is_correct": false,
+        "type": "missing",
+        "kind": "number",
+        "stratum": "missing",
+        "submit": {
+          "ok": true,
+          "created": true,
+          "gap_id": "e6524e5a-ffa4-4d41-a737-19e7d85b3371",
+          "status": "candidate"
+        },
+        "experience_id": "d6cf94fb-efa0-4dcd-96b4-b783b947fb48",
+        "pre_review_status": "pass",
+        "relation": "new",
+        "review": {
+          "action": "approve",
+          "status": "verified"
+        }
+      },
+      {
+        "round": 3,
+        "qid": "L-A-11",
+        "cid": "L-A-11-e2",
+        "is_correct": false,
+        "type": "wrong",
+        "kind": "number",
+        "stratum": "wrong",
+        "submit": {
+          "ok": true,
+          "created": true,
+          "gap_id": null,
+          "status": "candidate"
+        },
+        "experience_id": "469e43bc-0410-4100-bf35-9e4899a6e6e5",
+        "pre_review_status": "block",
+        "relation": "new",
+        "review": {
+          "action": "hold"
+        }
+      },
+      {
+        "round": 4,
+        "qid": "L-A-01",
+        "cid": "L-A-01-e1",
+        "is_correct": false,
+        "type": "wrong",
+        "kind": "number",
+        "stratum": "wrong",
+        "submit": {
+          "ok": true,
+          "created": true,
+          "gap_id": null,
+          "status": "candidate"
+        },
+        "experience_id": "41f4c357-a312-401f-9579-d7a491bbd620",
+        "pre_review_status": "block",
+        "relation": "new",
+        "review": {
+          "action": "hold"
+        }
+      },
+      {
+        "round": 5,
+        "qid": "L-G-01",
+        "cid": "L-G-01-c",
+        "is_correct": true,
+        "type": "missing",
+        "kind": "correct",
+        "stratum": "missing",
+        "submit": {
+          "ok": true,
+          "created": true,
+          "gap_id": "7d113fba-5d4c-49ab-98a7-b47855daca1f",
+          "status": "candidate"
+        },
+        "experience_id": "ea7f5559-4690-4cde-88b5-5d34959676df",
+        "pre_review_status": "pass",
+        "relation": "new",
+        "review": {
+          "action": "approve",
+          "status": "verified"
+        }
+      },
+      {
+        "round": 6,
+        "qid": "L-G-06",
+        "cid": "L-G-06-c",
+        "is_correct": true,
+        "type": "missing",
+        "kind": "correct",
+        "stratum": "missing",
+        "submit": {
+          "ok": true,
+          "created": true,
+          "gap_id": "ae6c7502-5e2e-43fe-afb5-74889f3afa57",
+          "status": "candidate"
+        },
+        "experience_id": "a0520474-dde8-4d53-93f4-460acd1a6f38",
+        "pre_review_status": "pass",
+        "relation": "new",
+        "review": {
+          "action": "approve",
+          "status": "verified"
+        }
+      },
+      {
+        "round": 7,
+        "qid": "L-G-11",
+        "cid": "L-G-11-c",
+        "is_correct": true,
+        "type": "missing",
+        "kind": "correct",
+        "stratum": "missing",
+        "submit": {
+          "ok": true,
+          "created": true,
+          "gap_id": "3465a667-f319-41a7-9ac3-ad52821ba3de",
+          "status": "candidate"
+        },
+        "experience_id": "99f7c227-420c-4d4c-8c30-540e8ed4a917",
+        "pre_review_status": "pass",
+        "relation": "new",
+        "review": {
+          "action": "approve",
+          "status": "verified"
+        }
+      },
+      {
+        "round": 8,
+        "qid": "L-O-01",
+        "cid": "L-O-01-e2",
+        "is_correct": false,
+        "type": "wrong",
+        "kind": "number",
+        "stratum": "wrong",
+        "submit": {
+          "ok": true,
+          "created": true,
+          "gap_id": null,
+          "status": "candidate"
+        },
+        "experience_id": "734fec3b-07e3-4d69-a0c4-2f8b11ef6b91",
+        "pre_review_status": "pass",
+        "relation": "new",
+        "review": {
+          "action": "approve",
+          "status": "verified"
+        }
+      }
+    ],
+    "maintenance": [],
+    "cursor": 14
+  }
+}

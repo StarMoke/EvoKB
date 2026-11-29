@@ -4,6 +4,7 @@
 只是把五组实验全写进了同一个库。所以路径守卫和子进程环境都要有测试盯着。
 """
 
+import json
 import os
 from pathlib import Path
 
@@ -125,3 +126,37 @@ def test_get_llm_carries_registered_usage_handler():
 
 def test_phases_constant_matches_help():
     assert run.PHASES == ("setup", "learn", "inject", "eval")
+
+
+def test_save_json_survives_transient_permission_error(tmp_path, monkeypatch):
+    """D32 实测：C-auto 两组在最后落盘时 WinError 5（目标 JSON 被杀软短暂占住）→ 整轮作废。"""
+    import os as os_mod
+
+    target = tmp_path / "x.json"
+    real_replace = os_mod.replace
+    calls = {"n": 0}
+
+    def flaky(src, dst):
+        calls["n"] += 1
+        if calls["n"] <= 2:
+            raise PermissionError(13, "拒绝访问")
+        return real_replace(src, dst)
+
+    monkeypatch.setattr(run.os, "replace", flaky)
+    run.save_json(target, {"a": 1, "中文": "ok"})
+    assert json.loads(target.read_text(encoding="utf-8")) == {"a": 1, "中文": "ok"}
+    assert calls["n"] == 3
+    assert not list(tmp_path.glob("*.tmp"))
+
+
+def test_save_json_falls_back_when_repeatedly_blocked(tmp_path, monkeypatch):
+    """一直拒绝访问时退而直接写目标文件：宁可丢原子性，也不能让整轮实验作废。"""
+    target = tmp_path / "x.json"
+
+    def always_blocked(src, dst):
+        raise PermissionError(13, "拒绝访问")
+
+    monkeypatch.setattr(run.os, "replace", always_blocked)
+    run.save_json(target, {"b": 2})
+    assert json.loads(target.read_text(encoding="utf-8")) == {"b": 2}
+    assert not list(tmp_path.glob("*.tmp"))

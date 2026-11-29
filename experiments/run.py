@@ -145,10 +145,28 @@ def guard_run_dir(run_dir: Path) -> None:
 
 
 def save_json(path: Path, payload: dict) -> None:
+    """原子落盘，并对 Windows 的瞬时「拒绝访问」做重试。
+
+    为什么必须重试：D32 跑 12 组时 C-auto 的两组在**最后一步**挂了：
+    `PermissionError: [WinError 5] ... .tmp -> x.json`——目标 JSON 刚写完就被
+    杀软/索引器短暂占住，POSIX 上不存在的语义在 Windows 上会直接把整轮实验搞挂
+    （前面 13/22 轮的问答和纠正都白做）。重试 5 次仍不行就直接写目标文件，
+    宁可丢一点原子性，也不要因为落盘让一组实验作废。
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    tmp.replace(path)
+    data = json.dumps(payload, ensure_ascii=False, indent=2)
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+    tmp.write_text(data, encoding="utf-8")
+    for attempt in range(5):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            if attempt == 4:
+                path.write_text(data, encoding="utf-8")
+                tmp.unlink(missing_ok=True)
+                return
+            time.sleep(0.2 * (attempt + 1))
 
 
 def load_state(path: Path) -> dict:
