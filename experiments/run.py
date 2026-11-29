@@ -857,6 +857,27 @@ def run_group_child(args) -> int:
     payload["usage"]["total"] = total
 
     if group.get("corrections") == "review" and group.get("review_policy") == "manual":
+        # 待审清单必须从**数据库当前状态**重算，不能拿 learning 日志里那个「当时 hold」的列表：
+        # 人工审完后 DB 里已经没有 candidate 了，旧写法会继续打印「18 条待人工审」，
+        # 与事实相反（Day 33 实测）。这里按 status=candidate 查，并回填 cid 方便对账。
+        from app.db.models import Experience
+        from app.db.session import SessionLocal
+
+        db = SessionLocal()
+        try:
+            rows = (
+                db.query(Experience)
+                .filter(Experience.kb_id == state["kb_id"])
+                .order_by(Experience.created_at)
+                .all()
+            )
+        finally:
+            db.close()
+        cid_by_exp = {
+            c["experience_id"]: c.get("cid")
+            for c in payload.get("learning", {}).get("corrections", [])
+            if c.get("experience_id")
+        }
         queue = {
             "group": group_name,
             "seed": seed,
@@ -866,12 +887,23 @@ def run_group_child(args) -> int:
                 "审完再跑 --phase inject,eval（同一条命令加 --no-clean）"
             ),
             "pending": [
-                c for c in payload.get("learning", {}).get("corrections", [])
-                if c.get("review", {}).get("action") == "hold"
+                {
+                    "cid": cid_by_exp.get(exp.id),
+                    "experience_id": exp.id,
+                    "title": exp.title,
+                    "pre_review_status": exp.pre_review_status,
+                }
+                for exp in rows
+                if exp.status == "candidate"
             ],
+            "counts": {
+                status: sum(1 for exp in rows if exp.status == status)
+                for status in ("candidate", "verified", "rejected", "deprecated")
+            },
         }
         save_json(run_dir / "review_queue.json", queue)
-        print(f"[review] {len(queue['pending'])} 条候选待人工审 → {run_dir}/review_queue.json")
+        print(f"[review] 待审 {len(queue['pending'])} 条｜已审状态 {queue['counts']}"
+              f" → {run_dir}/review_queue.json")
 
     save_json(results_path, payload)
     summary_path = RESULTS / "exp_runs.jsonl"
