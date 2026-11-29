@@ -638,6 +638,7 @@ def phase_eval(state: dict, group: dict, args) -> dict:
                                      if c.get("source") == "experience"],
             "judge": verdict,
             "outcome": outcome,
+            "contexts": res.get("contexts") or [],
             "elapsed_ms": asked_ms,
         })
         print(f"[eval {i:>2}/{len(items)}] {mark} {item['qid']} status={res['answer_status']:<7}"

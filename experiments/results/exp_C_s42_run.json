@@ -29,7 +29,7 @@
     "database_url": "sqlite:///D:/evokb/experiments/runs/day31/C_s42/evokb.db",
     "chroma_path": "D:/evokb/experiments/runs/day31/C_s42/chroma",
     "created_at": "2026-11-29T20:21:19",
-    "updated_at": "2026-11-29T20:47:29",
+    "updated_at": "2026-11-29T21:05:12",
     "phases_done": [
       "eval",
       "inject",
@@ -182,8 +182,8 @@
     },
     "total": {
       "llm_calls": 179,
-      "prompt_tokens": 66399,
-      "completion_tokens": 7810
+      "prompt_tokens": 46866,
+      "completion_tokens": 7082
     },
     "inject": {
       "llm_calls": 13,
@@ -192,8 +192,8 @@
     },
     "eval": {
       "llm_calls": 80,
-      "prompt_tokens": 19533,
-      "completion_tokens": 728
+      "prompt_tokens": 0,
+      "completion_tokens": 0
     }
   },
   "learning": {
@@ -1164,5 +1164,5 @@
       "done": 13
     }
   },
-  "eval_file": "D:/evokb/experiments/results/exp_C_s42_eval_test.json"
+  "eval_file": "D:/evokb/experiments/results/exp_C_s42_eval_test_ctx.json"
 }

@@ -288,6 +288,9 @@ class RAGEngine:
             "is_gap": is_gap,
             "answer_status": answer_status,
             "record_id": record_id,
+            # 检索到的全部 top-k 正文（与喂给 prompt 的上下文一致）。
+            # Day 33 的 RAGAS faithfulness 批量打分需要它；不存就只剩引用片段 200 字摘要。
+            "contexts": [r["content"] for r in results],
         }
 
     def _render_hit(self, idx: int, hit: Dict, doc_names: Dict[str, str]) -> str:
@@ -343,6 +346,7 @@ class RAGEngine:
             "is_gap": True,
             "answer_status": STATUS_NONE,
             "record_id": record_id,
+            "contexts": [],
         }
 
     def _save_qa_record(self, kb_id: str, question: str, answer: str,
