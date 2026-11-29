@@ -28,8 +28,9 @@
     "database_url": "sqlite:///D:/evokb/experiments/runs/day31/B_s43/evokb.db",
     "chroma_path": "D:/evokb/experiments/runs/day31/B_s43/chroma",
     "created_at": "2026-11-29T14:05:59",
-    "updated_at": "2026-11-29T14:07:19",
+    "updated_at": "2026-11-29T19:26:13",
     "phases_done": [
+      "eval",
       "inject",
       "learn",
       "setup"
@@ -184,9 +185,14 @@
       "completion_tokens": 0
     },
     "total": {
-      "llm_calls": 41,
+      "llm_calls": 121,
       "prompt_tokens": 9450,
       "completion_tokens": 198
+    },
+    "eval": {
+      "llm_calls": 80,
+      "prompt_tokens": 0,
+      "completion_tokens": 0
     }
   },
   "learning": {
@@ -952,5 +958,6 @@
     "verified_wrong": 0,
     "wrong_injected": 0,
     "task_status": {}
-  }
+  },
+  "eval_file": "D:/evokb/experiments/results/exp_B_s43_eval_test.json"
 }
