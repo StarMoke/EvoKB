@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420" font-family="Microsoft YaHei, PingFang SC, Hiragino Sans GB, Noto Sans CJK SC, sans-serif">
+<rect width="760" height="420" fill="#ffffff"/>
+<text x="70.0" y="26.0" font-size="15" text-anchor="start" fill="#333333" font-weight="bold">图 5 · C 组预审决策分布（18 条候选）</text>
+<text x="18.0" y="205.0" font-size="12" text-anchor="middle" fill="#333333" font-weight="normal">候选数（条）</text>
+<line x1="70" y1="360.0" x2="730" y2="360.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="62.0" y="364.0" font-size="11" text-anchor="end" fill="#666666" font-weight="normal">0.00</text>
+<line x1="70" y1="282.5" x2="730" y2="282.5" stroke="#e6e6e6" stroke-width="1"/>
+<text x="62.0" y="286.5" font-size="11" text-anchor="end" fill="#666666" font-weight="normal">4.50</text>
+<line x1="70" y1="205.0" x2="730" y2="205.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="62.0" y="209.0" font-size="11" text-anchor="end" fill="#666666" font-weight="normal">9.00</text>
+<line x1="70" y1="127.5" x2="730" y2="127.5" stroke="#e6e6e6" stroke-width="1"/>
+<text x="62.0" y="131.5" font-size="11" text-anchor="end" fill="#666666" font-weight="normal">13.50</text>
+<line x1="70" y1="50.0" x2="730" y2="50.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="62.0" y="54.0" font-size="11" text-anchor="end" fill="#666666" font-weight="normal">18.00</text>
+<line x1="70" y1="360" x2="730" y2="360" stroke="#999999" stroke-width="1"/>
+<rect x="157.0" y="308.3" width="46.0" height="51.7" fill="#54A24B" opacity="0.88" rx="2"/>
+<text x="180.0" y="302.3" font-size="11" text-anchor="middle" fill="#333333" font-weight="normal">3 条</text>
+<rect x="377.0" y="360.0" width="46.0" height="0.0" fill="#54A24B" opacity="0.88" rx="2"/>
+<text x="400.0" y="354.0" font-size="11" text-anchor="middle" fill="#333333" font-weight="normal">0 条</text>
+<rect x="597.0" y="101.7" width="46.0" height="258.3" fill="#54A24B" opacity="0.88" rx="2"/>
+<text x="620.0" y="95.7" font-size="11" text-anchor="middle" fill="#333333" font-weight="normal">15 条</text>
+<text x="180.0" y="382.0" font-size="13" text-anchor="middle" fill="#333333" font-weight="normal">block（自动拦下）</text>
+<text x="400.0" y="382.0" font-size="13" text-anchor="middle" fill="#333333" font-weight="normal">flag（需重点看）</text>
+<text x="620.0" y="382.0" font-size="13" text-anchor="middle" fill="#333333" font-weight="normal">pass（需人工核）</text>
+<rect x="70" y="392" width="14" height="12" fill="#54A24B" opacity="0.88"/>
+<text x="90.0" y="402.0" font-size="12" text-anchor="start" fill="#333333" font-weight="normal">人工审核量减少率 = block/total = 16.7%（95%CI 6%–39%）</text>
+<text x="380.0" y="376.0" font-size="11" text-anchor="middle" fill="#666666" font-weight="normal">block 全部是「答错类」（冲突检测有原文可对照）；pass 里的 2 条缺口类错误只能靠人工驳回</text>
+</svg>

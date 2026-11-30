@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420" font-family="Microsoft YaHei, PingFang SC, Hiragino Sans GB, Noto Sans CJK SC, sans-serif">
+<rect width="760" height="420" fill="#ffffff"/>
+<text x="70.0" y="26.0" font-size="15" text-anchor="start" fill="#333333" font-weight="bold">图 4 · 累计发现缺口（逐轮）与最终覆盖率</text>
+<line x1="70" y1="360" x2="380.0" y2="360" stroke="#999999"/>
+<line x1="70" y1="50" x2="70" y2="360" stroke="#999999"/>
+<line x1="70" y1="360.0" x2="380.0" y2="360.0" stroke="#eeeeee"/>
+<text x="64.0" y="364.0" font-size="10" text-anchor="end" fill="#666666" font-weight="normal">0</text>
+<line x1="70" y1="282.5" x2="380.0" y2="282.5" stroke="#eeeeee"/>
+<text x="64.0" y="286.5" font-size="10" text-anchor="end" fill="#666666" font-weight="normal">5</text>
+<line x1="70" y1="205.0" x2="380.0" y2="205.0" stroke="#eeeeee"/>
+<text x="64.0" y="209.0" font-size="10" text-anchor="end" fill="#666666" font-weight="normal">10</text>
+<line x1="70" y1="127.5" x2="380.0" y2="127.5" stroke="#eeeeee"/>
+<text x="64.0" y="131.5" font-size="10" text-anchor="end" fill="#666666" font-weight="normal">15</text>
+<line x1="70" y1="50.0" x2="380.0" y2="50.0" stroke="#eeeeee"/>
+<text x="64.0" y="54.0" font-size="10" text-anchor="end" fill="#666666" font-weight="normal">20</text>
+<text x="225.0" y="394.0" font-size="12" text-anchor="middle" fill="#333333" font-weight="normal">学习轮次</text>
+<text x="16.0" y="205.0" font-size="11" text-anchor="middle" fill="#333333" font-weight="normal">累计缺口</text>
+<polyline points="70.0,360.0 77.9,360.0 85.9,360.0 93.8,344.5 101.8,329.0 109.7,313.5 117.7,313.5 125.6,313.5 133.6,313.5 141.5,313.5 149.5,298.0 157.4,282.5 165.4,267.0 173.3,251.5 181.3,251.5 189.2,251.5 197.2,236.0 205.1,220.5 213.1,220.5 221.0,205.0 229.0,189.5 236.9,189.5 244.9,174.0 252.8,158.5 260.8,143.0 268.7,127.5 276.7,112.0 284.6,112.0 292.6,112.0 300.5,112.0 308.5,96.5 316.4,81.0 324.4,81.0 332.3,81.0 340.3,81.0 348.2,81.0 356.2,65.5 364.1,50.0 372.1,50.0 380.0,50.0" fill="none" stroke="#4C78A8" stroke-width="2.2"/>
+<circle cx="380.0" cy="50.0" r="3.5" fill="#4C78A8"/>
+<polyline points="70.0,360.0 77.9,360.0 85.9,360.0 93.8,344.5 101.8,329.0 109.7,313.5 117.7,313.5 125.6,313.5 133.6,313.5 141.5,313.5 149.5,298.0 157.4,282.5 165.4,282.5 173.3,267.0 181.3,267.0 189.2,267.0 197.2,251.5 205.1,251.5 213.1,251.5 221.0,251.5 229.0,251.5 236.9,251.5 244.9,236.0 252.8,236.0 260.8,236.0 268.7,236.0 276.7,220.5 284.6,220.5 292.6,220.5 300.5,220.5 308.5,205.0 316.4,205.0 324.4,205.0 332.3,205.0 340.3,205.0 348.2,205.0 356.2,205.0 364.1,205.0 372.1,205.0 380.0,205.0" fill="none" stroke="#F58518" stroke-width="2.2"/>
+<circle cx="380.0" cy="205.0" r="3.5" fill="#F58518"/>
+<polyline points="70.0,360.0 77.9,360.0 85.9,360.0 93.8,344.5 101.8,329.0 109.7,313.5 117.7,313.5 125.6,313.5 133.6,313.5 141.5,313.5 149.5,298.0 157.4,282.5 165.4,267.0 173.3,251.5 181.3,251.5 189.2,251.5 197.2,236.0 205.1,220.5 213.1,220.5 221.0,205.0 229.0,189.5 236.9,189.5 244.9,174.0 252.8,158.5 260.8,143.0 268.7,127.5 276.7,112.0 284.6,112.0 292.6,112.0 300.5,112.0 308.5,96.5 316.4,81.0 324.4,81.0 332.3,81.0 340.3,81.0 348.2,81.0 356.2,65.5 364.1,50.0 372.1,50.0 380.0,50.0" fill="none" stroke="#54A24B" stroke-width="2.2"/>
+<circle cx="380.0" cy="50.0" r="3.5" fill="#54A24B"/>
+<polyline points="70.0,360.0 77.9,360.0 85.9,360.0 93.8,344.5 101.8,329.0 109.7,313.5 117.7,313.5 125.6,313.5 133.6,313.5 141.5,313.5 149.5,298.0 157.4,282.5 165.4,267.0 173.3,251.5 181.3,251.5 189.2,251.5 197.2,236.0 205.1,220.5 213.1,220.5 221.0,205.0 229.0,189.5 236.9,189.5 244.9,174.0 252.8,158.5 260.8,143.0 268.7,127.5 276.7,112.0 284.6,112.0 292.6,112.0 300.5,112.0 308.5,96.5 316.4,81.0 324.4,81.0 332.3,81.0 340.3,81.0 348.2,81.0 356.2,65.5 364.1,50.0 372.1,50.0 380.0,50.0" fill="none" stroke="#B279A2" stroke-width="2.2"/>
+<circle cx="380.0" cy="50.0" r="3.5" fill="#B279A2"/>
+<polyline points="70.0,360.0 77.9,360.0 85.9,360.0 93.8,344.5 101.8,329.0 109.7,313.5 117.7,313.5 125.6,313.5 133.6,313.5 141.5,313.5 149.5,298.0 157.4,282.5 165.4,267.0 173.3,251.5 181.3,251.5 189.2,251.5 197.2,236.0 205.1,220.5 213.1,220.5 221.0,205.0 229.0,189.5 236.9,189.5 244.9,174.0 252.8,158.5 260.8,143.0 268.7,127.5 276.7,112.0 284.6,112.0 292.6,112.0 300.5,112.0 308.5,96.5 316.4,81.0 324.4,81.0 332.3,81.0 340.3,81.0 348.2,81.0 356.2,65.5 364.1,50.0 372.1,50.0 380.0,50.0" fill="none" stroke="#E45756" stroke-width="2.2"/>
+<circle cx="380.0" cy="50.0" r="3.5" fill="#E45756"/>
+<text x="575.0" y="26.0" font-size="12" text-anchor="middle" fill="#333333" font-weight="bold">测试集知识覆盖率</text>
+<rect x="434.0" y="360.0" width="34" height="0.0" fill="#4C78A8" opacity="0.88" rx="2"/>
+<text x="451.0" y="354.0" font-size="11" text-anchor="middle" fill="#333333" font-weight="normal">0%</text>
+<text x="451.0" y="380.0" font-size="12" text-anchor="middle" fill="#333333" font-weight="normal">A</text>
+<rect x="496.0" y="174.0" width="34" height="186.0" fill="#F58518" opacity="0.88" rx="2"/>
+<text x="513.0" y="168.0" font-size="11" text-anchor="middle" fill="#333333" font-weight="normal">60%</text>
+<text x="513.0" y="380.0" font-size="12" text-anchor="middle" fill="#333333" font-weight="normal">B</text>
+<rect x="558.0" y="236.0" width="34" height="124.0" fill="#54A24B" opacity="0.88" rx="2"/>
+<text x="575.0" y="230.0" font-size="11" text-anchor="middle" fill="#333333" font-weight="normal">40%</text>
+<text x="575.0" y="380.0" font-size="12" text-anchor="middle" fill="#333333" font-weight="normal">C</text>
+<rect x="620.0" y="215.3" width="34" height="144.7" fill="#B279A2" opacity="0.88" rx="2"/>
+<text x="637.0" y="209.3" font-size="11" text-anchor="middle" fill="#333333" font-weight="normal">47%</text>
+<text x="637.0" y="380.0" font-size="12" text-anchor="middle" fill="#333333" font-weight="normal">C-auto</text>
+<rect x="682.0" y="222.2" width="34" height="137.8" fill="#E45756" opacity="0.88" rx="2"/>
+<text x="699.0" y="216.2" font-size="11" text-anchor="middle" fill="#333333" font-weight="normal">44%</text>
+<text x="699.0" y="380.0" font-size="12" text-anchor="middle" fill="#333333" font-weight="normal">D</text>
+<line x1="420.0" y1="360" x2="730" y2="360" stroke="#999999"/>
+<text x="380.0" y="404.0" font-size="11" text-anchor="middle" fill="#666666" font-weight="normal">左：seed=42 逐轮累计（A 全为 0 是设计使然，静态库不产生纠正）；右：seed 合并后的缺口覆盖率</text>
+</svg>
