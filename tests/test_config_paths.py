@@ -26,9 +26,20 @@ def test_defaults_live_under_project_root(monkeypatch):
     assert Path(s.upload_dir) == PROJECT_ROOT / "uploads"
 
 
-def test_defaults_match_the_previous_hardcoded_locations():
-    """默认值必须就是原来写死的位置，否则现有数据会『消失』"""
-    assert PROJECT_ROOT.as_posix().lower() == "d:/evokb"
+def test_defaults_match_the_previous_hardcoded_locations(monkeypatch):
+    """默认值必须跟「项目根」走，而不是写死某个盘符或跟随当前工作目录。
+
+    原写法是 `assert PROJECT_ROOT == "d:/evokb"`，只在本机成立；D35 在临时目录
+    做干净克隆验证时它必失败（也是唯一失败的用例）——换机器/换目录都会误报。
+    Day 8.7 当初定的是「默认在项目根下，环境变量可覆盖」，这条断言写的是那个意图。
+    """
+    s = _fresh_settings(monkeypatch)
+    db_path = Path(s.database_url.split("sqlite:///", 1)[-1])
+    assert db_path == PROJECT_ROOT / "evokb.db"
+    assert Path(s.chroma_path) == PROJECT_ROOT / "chroma_data"
+    assert Path(s.upload_dir) == PROJECT_ROOT / "uploads"
+    # 关键：不依赖当前工作目录
+    assert db_path.is_absolute()
 
 
 def test_env_overrides_every_location(monkeypatch):

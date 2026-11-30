@@ -43,3 +43,6 @@ experiments/runs/**/chroma/
 experiments/runs/**/uploads/
 experiments/runs/**/state.json
 experiments/runs/**/review_queue.json
+
+# 提交信息草稿（临时文件，别进仓库）
+experiments/logs/*.txt
