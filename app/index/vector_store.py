@@ -166,6 +166,19 @@ class VectorStore:
         self.get_or_create_collection(kb_id, EXPERIENCES).delete(ids=ids)
         return len(ids)
 
+    def delete_chunks(self, kb_id: str, ids: List[str]) -> int:
+        """从文档集合删除这些 chunk 的向量（幂等：删不存在的 id 不报错）。
+
+        删文档时用。**调用顺序很重要**：先删向量、再删 SQLite 行。
+        反过来的话，Chroma 删失败就会留下孤儿向量——那是唯一无法从 SQLite
+        重建出来的状态（向量可以重建，孤儿不行）。
+        """
+        ids = [i for i in ids if i]
+        if not ids:
+            return 0
+        self.get_or_create_collection(kb_id, DOCUMENTS).delete(ids=ids)
+        return len(ids)
+
     # ---------- 文档 chunk 状态（Day 29） ----------
 
     def update_chunk_status(self, kb_id: str, chunk_ids: List[str], status: str) -> int:

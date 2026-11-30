@@ -10,9 +10,11 @@ from pydantic import BaseModel
 from sqlalchemy import func
 
 from app.config import settings
-from app.db.models import Document, KnowledgeBase
+from app.db.enums import ChunkStatus
+from app.db.models import Chunk, Document, KnowledgeBase
 from app.db.session import SessionLocal
 from app.docupdate.handlers import run_post_ingest_handlers
+from app.docupdate.versioning import flag_related_experiences
 from app.index.vector_store import get_vector_store
 from app.ingest.loader import ingest_document
 
@@ -137,3 +139,121 @@ def upload_document(kb_id: str, file: UploadFile, background_tasks: BackgroundTa
         raise HTTPException(status_code=500, detail=str(e))
     finally:
         file_path.unlink(missing_ok=True)  # 删除临时文件
+
+
+# ---------------------------------------------------------------- 文档列表 / 删除
+
+
+class DocumentInfo(BaseModel):
+    document_id: str
+    name: str
+    doc_key: Optional[str] = None
+    version: int = 1
+    file_type: Optional[str] = None
+    status: Optional[str] = None
+    chunks: int = 0
+    chunks_active: int = 0
+    chunks_pending_review: int = 0
+    created_at: Optional[str] = None
+
+
+@router.get("/kb/{kb_id}/documents", response_model=List[DocumentInfo])
+def list_documents(kb_id: str):
+    """知识库里的文档列表（含版本与 chunk 状态统计）。
+
+    排序按 `doc_key, version`：同一份制度的不同版本会排在一起，方便看「哪几份有 v2」。
+    知识库不存在返回 404，而不是空列表——前端拿空列表会误以为「库是空的」。
+    """
+    db = SessionLocal()
+    try:
+        kb = db.query(KnowledgeBase).filter(KnowledgeBase.id == kb_id).first()
+        if kb is None:
+            raise HTTPException(status_code=404, detail=f"没有找到知识库：{kb_id}")
+
+        docs = (
+            db.query(Document)
+            .filter(Document.kb_id == kb_id)
+            .order_by(Document.doc_key, Document.version)
+            .all()
+        )
+        rows = (
+            db.query(Chunk.document_id, Chunk.status, func.count(Chunk.id))
+            .filter(Chunk.document_id.in_([d.id for d in docs] or [""]))
+            .group_by(Chunk.document_id, Chunk.status)
+            .all()
+        )
+        counts: dict = {}
+        for doc_id, status, n in rows:
+            counts.setdefault(doc_id, {})[status or "unknown"] = n
+
+        out = []
+        for doc in docs:
+            per = counts.get(doc.id, {})
+            out.append(DocumentInfo(
+                document_id=doc.id,
+                name=doc.name,
+                doc_key=doc.doc_key,
+                version=doc.version or 1,
+                file_type=doc.file_type,
+                status=doc.status,
+                chunks=sum(per.values()),
+                chunks_active=per.get(ChunkStatus.ACTIVE.value, 0),
+                chunks_pending_review=per.get(ChunkStatus.PENDING_REVIEW.value, 0),
+                created_at=doc.created_at,
+            ))
+        return out
+    finally:
+        db.close()
+
+
+class DeleteDocumentResponse(BaseModel):
+    document_id: str
+    name: str
+    chunks_deleted: int
+    experiences_flagged: List[str] = []
+
+
+@router.delete("/documents/{doc_id}", response_model=DeleteDocumentResponse)
+def delete_document(doc_id: str):
+    """删除一份文档（连同它的 chunk 与向量）。
+
+    **顺序是刻意的**：
+    1. 先删向量（Chroma）。向量是可以从 SQLite 重建的派生数据，先删它最安全；
+       反过来的话，Chroma 删失败就会留下孤儿向量——那是唯一重建不出来的状态。
+    2. 再删 SQLite 行（`documents` 删除时 chunk 靠关系级联一起删）。
+    3. 最后把 `related_chunks` 引用过这些片段的经验置 `needs_review`：
+       知识本身不删（它可能仍然对，只是依据没了），交给人在审核台复核。
+
+    上传时临时文件已经删掉了，所以这里不用处理磁盘文件。
+    """
+    db = SessionLocal()
+    try:
+        doc = db.query(Document).filter(Document.id == doc_id).first()
+        if doc is None:
+            raise HTTPException(status_code=404, detail=f"没有找到文档：{doc_id}")
+
+        kb_id, name = doc.kb_id, doc.name
+        chunk_ids = [cid for (cid,) in db.query(Chunk.id).filter(Chunk.document_id == doc_id)]
+
+        store = get_vector_store()
+        if chunk_ids:
+            store.delete_chunks(kb_id, chunk_ids)   # 1) 向量（先删，可重建）
+
+        db.delete(doc)                          # 2) 行（chunk 级联）
+        db.commit()
+
+        flagged: List[str] = []
+        if chunk_ids:
+            try:
+                # 3) 依据片段没了的经验 → 待复核（复用 Day 29 的传导逻辑，会同步向量 metadata）
+                result = flag_related_experiences(db, store, kb_id, chunk_ids)
+                flagged = list(result.get("flagged") or [])
+            except Exception:  # noqa: BLE001 —— 文档已删，标记失败不能反悔
+                logger.exception("删除文档后标记相关经验失败：doc=%s", doc_id)
+
+        return DeleteDocumentResponse(
+            document_id=doc_id, name=name, chunks_deleted=len(chunk_ids),
+            experiences_flagged=flagged,
+        )
+    finally:
+        db.close()

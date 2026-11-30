@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api.correct import router as correct_router
+from app.api.eval import router as eval_router
 from app.api.experiences import router as experiences_router
 from app.api.gaps import router as gaps_router
 from app.api.injection import router as injection_router
@@ -40,6 +41,7 @@ app.include_router(gaps_router)
 app.include_router(correct_router)
 app.include_router(experiences_router)
 app.include_router(injection_router)
+app.include_router(eval_router)
 
 
 @app.get("/api/health")

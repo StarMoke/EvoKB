@@ -107,7 +107,7 @@ Python 3.13 与 bge 模型（约 100MB）。所以快速开始不是「5 分钟�
 **跑测试**：
 
 ```powershell
-uv run pytest -q            # 777 条
+uv run pytest -q            # 790 条
 uv run ruff check .
 ```
 
@@ -173,6 +173,26 @@ RAGAS 分只用于排序（缺口类没有可对照上下文，faithfulness 天�
 > ⚠ 语料虚构、规模小（9 份入库 + 6 份留出 + 3 份 v2、80 题），**结论只说明方向**；
 > C 组只跑 1 个 seed 且审核人是实验者本人，引用其数据时标「仅供参考」。
 > 完整数据、图表与局限见 [`experiments/report.md`](experiments/report.md)。
+
+---
+
+## 接口一览
+
+| 接口 | 作用 |
+|---|---|
+| `POST /api/kb`、`GET /api/kb` | 创建知识库 / 列表（问答页选库用） |
+| `POST /api/kb/{kb_id}/documents` | 上传文档（后台触发「重问缺口 / 经验冲突 / 过时判断」） |
+| `GET /api/kb/{kb_id}/documents` | 文档列表（版本 + chunk 状态统计） |
+| `DELETE /api/documents/{doc_id}` | 删文档（先删向量再删行；相关经验转待复核） |
+| `POST /api/ask` | 问答（带引用、回答状态、置信度） |
+| `POST /api/ask/{record_id}/correct` | 用户纠正 → 候选（提取 + 比对 + 预审） |
+| `GET /api/gaps`、`POST /api/gaps/{cluster}/resolve` | 缺口列表（按簇聚合）/ 人工关闭 |
+| `GET /api/experiences`、`GET /api/experiences/{id}`、`/trace` | 候选列表 / 审核包 / 生命周期时间线 |
+| `POST /api/experiences`、`/{id}/approve`、`/{id}/reject` | 管理员补充 / 人工通过 / 驳回 |
+| `POST /api/experiences/{id}/confirm`、`/deprecate` | 待复核：维持已验证 / 转过时 |
+| `GET /api/injection-tasks`、`POST /api/injection-tasks/run` | 回灌任务状态 / 同进程执行待处理回灌 |
+| `POST /api/eval/run`、`GET /api/eval/report` | 离线 RAGAS 抽检（≤ 5 题）/ 分数聚合 |
+| `GET /api/health` | 健康检查 |
 
 ---
 
