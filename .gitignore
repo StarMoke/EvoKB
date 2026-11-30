@@ -44,5 +44,5 @@ experiments/runs/**/uploads/
 experiments/runs/**/state.json
 experiments/runs/**/review_queue.json
 
-# Ìá½»ĞÅÏ¢²İ¸å£¨ÁÙÊ±ÎÄ¼ş£¬±ğ½ø²Ö¿â£©
+# æäº¤ä¿¡æ¯è‰ç¨¿ï¼ˆä¸´æ—¶æ–‡ä»¶ï¼Œåˆ«è¿›ä»“åº“ï¼‰
 experiments/logs/*.txt

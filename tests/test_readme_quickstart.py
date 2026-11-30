@@ -6,7 +6,6 @@
 """
 
 import json
-import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,8 +27,10 @@ def test_env_example_exists_and_is_ignored_pattern():
     body = ENV_EXAMPLE.read_text(encoding="utf-8")
     assert "LLM_API_KEY" in body
     assert "sk-your-deepseek-key" in body, "占位符要明显是假的，别让人误以为能直接用"
-    gitignore = GITIGNORE.read_text(encoding="utf-8")
-    assert re.search(r"^\.env$", gitignore, re.MULTILINE), ".env 必须在 .gitignore 里"
+    # 按行比较，不用 `^\.env$` 正则：Windows 上 clone 出来是 CRLF，`$` 后面多了 \r 会匹配不上
+    # （D35 干净目录验证时真实踩到：本机 LF 全绿，clone 里这条红）
+    lines = {line.strip() for line in GITIGNORE.read_text(encoding="utf-8").splitlines()}
+    assert ".env" in lines, ".env 必须在 .gitignore 里"
 
 
 def test_readme_has_required_sections():
