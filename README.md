@@ -200,7 +200,7 @@ RAGAS 分只用于排序（缺口类没有可对照上下文，faithfulness 天�
 
 ```text
 app/            FastAPI 后端（rag / gaps / experiences / prereview / injection / docupdate / graphs）
-ui/             Streamlit 页面（问答 / 知识缺口 / 审核台），只走 HTTP
+ui/             Streamlit 三页（问答 / 知识缺口 / 审核台）+ 统一主题（ui/theme.py），只走 HTTP
 alembic/        数据库迁移（9 张表）
 data/           虚构企业语料（ingest / heldout / v2）、问题集、带标签的纠正数据集
 experiments/    五组对照实验框架、判分口径、数据汇总、报告与图表

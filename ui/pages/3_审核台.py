@@ -13,6 +13,7 @@ if str(_ROOT) not in sys.path:
 
 import streamlit as st  # noqa: E402
 
+from ui import theme  # noqa: E402
 from ui.client import ApiError, EvoKBClient, default_api_url  # noqa: E402
 from ui.view import (  # noqa: E402
     chunk_missing_label,
@@ -23,7 +24,12 @@ from ui.view import (  # noqa: E402
 )
 
 st.set_page_config(page_title="审核台 · EvoKB", page_icon="⚖️")
-st.title("⚖️ 候选知识审核台")
+
+theme.inject()
+theme.page_header(
+    "⚖️ 候选知识审核台",
+    "自动预审只做拦截与排序；升 Verified 的唯一通道是人工确认（通过后不可撤销）。",
+)
 
 # 一次性提示（flash）：审核动作后要 st.rerun() 刷新列表，而 rerun 会把
 # st.success / st.warning 刚画的东西冲掉。所以先存进 session_state，下一次渲染再显示。
@@ -184,6 +190,10 @@ except ApiError as e:
 
 items = listing["items"]
 st.caption(f"共 {listing['total']} 条待审候选（block 默认隐藏）")
+theme.metrics([
+    ("待审候选", listing["total"], "含被预审 block 的（在侧栏勾选才显示）"),
+    ("本页显示", len(items), "每页条数在侧栏调"),
+])
 
 if not items:
     st.info("没有待审候选。")
