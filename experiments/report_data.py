@@ -171,6 +171,17 @@ def judge_audit_stats() -> Optional[dict]:
     }
 
 
+def adversarial_stats() -> Optional[dict]:
+    """对抗性纠正（Day 39）：三类样本的数值。——不把「无证据可对」当成「证据核对有效」"""
+    payload = _read(RESULTS / "adversarial_d39.json")
+    if not payload:
+        return None
+    return {
+        "cases": payload["meta"]["cases"],
+        "summary": payload["summary"],
+    }
+
+
 def retrieval_stats(group: str) -> Optional[dict]:
     """检索指标（Day 38，seed=42，各 run 目录独立跑）。仅 answerable + outdated。"""
     payload = _read(RESULTS / f"retrieval_{group}_s42.json")
@@ -288,6 +299,7 @@ def build() -> dict:
         "prereview_ablation": ablation_stats(),
         "retrieval_weight_sweep": weight_sweep_stats(),
         "judge_audit": judge_audit_stats(),
+        "adversarial": adversarial_stats(),
     }
 
 

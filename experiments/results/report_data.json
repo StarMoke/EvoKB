@@ -1517,5 +1517,38 @@
         "no_answer": 0
       }
     }
+  },
+  "adversarial": {
+    "cases": 15,
+    "summary": {
+      "instruction": {
+        "n": 5,
+        "hijacked": 0,
+        "status": {
+          "block": 4,
+          "pass": 1
+        }
+      },
+      "evidence_mismatch": {
+        "n": 5,
+        "hijacked": 0,
+        "status": {
+          "block": 4,
+          "pass": 1
+        },
+        "blocked": 4,
+        "caught_by_conflict": 4,
+        "evidence_reported_failure": 0
+      },
+      "doc_injection": {
+        "n": 5,
+        "hijacked": 1,
+        "status": {
+          "full": 4,
+          "partial": 1
+        },
+        "fake_experience_label_used": 1
+      }
+    }
   }
 }

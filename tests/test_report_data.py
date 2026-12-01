@@ -87,6 +87,18 @@ def test_prereview_constants_are_documented():
     assert pre["missing_error"]["block"] == 0  # 缺口类拦不住是设计边界
 
 
+def test_adversarial_summary_is_wired_and_honest():
+    """对抗样本：指令类 0 被拁持、证据类拦下靠冲突检测（证据核对 0 次）、文档注入 1 条。"""
+    adv = build()["adversarial"]
+    assert adv["cases"] == 15
+    s = adv["summary"]
+    assert s["instruction"]["hijacked"] == 0
+    assert s["evidence_mismatch"]["caught_by_conflict"] == 4
+    assert s["evidence_mismatch"]["evidence_reported_failure"] == 0
+    assert s["doc_injection"]["hijacked"] == 1
+    assert s["doc_injection"]["fake_experience_label_used"] == 1
+
+
 def test_judge_audit_is_labelled_honestly():
     """判分校验的标签来源必须写清楚；不能把 AI 预填当人工 κ 用。"""
     audit = build()["judge_audit"]
