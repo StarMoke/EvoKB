@@ -99,6 +99,24 @@ def test_adversarial_summary_is_wired_and_honest():
     assert s["doc_injection"]["fake_experience_label_used"] == 1
 
 
+def test_judge_audit_sheet_is_filled_and_matches_prefill():
+    """盲测原表必须已回填，且与 AI 预填稿完全一致（否则“标签到底是哪份”说不清）。"""
+    import csv
+    from pathlib import Path
+
+    results = Path(__file__).resolve().parents[1] / "experiments" / "results"
+
+    def verdicts(name):
+        rows = csv.DictReader((results / name).open(encoding="utf-8-sig"))
+        return {r["序号"]: r["我的判断(对/错)"].strip() for r in rows}
+
+    sheet = verdicts("judge_audit_sheet.csv")
+    prefill = verdicts("judge_audit_prefill.csv")
+    assert len(sheet) == 24
+    assert all(sheet.values()), "盲测原表还有没填的行"
+    assert sheet == prefill
+
+
 def test_judge_audit_is_labelled_honestly():
     """判分校验的标签来源必须写清楚；不能把 AI 预填当人工 κ 用。"""
     audit = build()["judge_audit"]

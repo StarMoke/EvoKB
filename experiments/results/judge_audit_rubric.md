@@ -21,3 +21,14 @@
 ## 怎么填
 - 在 CSV 的「我的判断(对/错)」列填 `对` 或 `错`；拿不准就留空（空的不计入统计）。
 - 不要看 `judge_audit_key.json`——那是判分器结论，标完才算分。
+
+## 三份文件的关系（Day 39 收尾时补）
+
+| 文件 | 作用 |
+|---|---|
+| `judge_audit_sheet.csv` | **盲测原表**；标完后已**回填**为最终标签（当前 24/24 已填） |
+| `judge_audit_prefill.csv` | AI 盲预填稿（多一列「预填理由」），保留作为来源证据 |
+| `judge_audit_key.json` | 判分器结论；标完才合并，用于算 κ |
+
+标签来源已在 `judge_audit_result.json` 里记为 `ai_prefill_human_confirmed`——
+**不是独立人工标注**，κ 只能当参考（ADR 0013 §5）。
