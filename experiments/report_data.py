@@ -120,6 +120,34 @@ def _cumulative_gaps(rounds: List[dict]) -> List[int]:
     return out
 
 
+def ablation_stats() -> Optional[dict]:
+    """预审消融（Day 39 离线重算，0 次 LLM）：三变体的拦截/误拦率。"""
+    payload = _read(RESULTS / "prereview_ablation.json")
+    if not payload:
+        return None
+    return {
+        "reproduced_day24": payload["meta"]["reproduced_day24"],
+        "samples": payload["meta"]["samples"],
+        "variants": payload["summary"],
+    }
+
+
+def weight_sweep_stats() -> dict:
+    """经验权重扇（Day 39）：只测检索端，因为权重只影响经验与文档的排序融合。"""
+    out: Dict[str, dict] = {}
+    for group in ("C-auto", "D"):
+        for weight in ("1.0", "1.2", "1.5"):
+            payload = _read(RESULTS / f"retrieval_{group}_w{weight}.json")
+            if not payload:
+                continue
+            s = payload["summary"]["overall"]
+            out.setdefault(group, {})[weight] = {
+                "recall": s["recall"], "mrr": s["mrr"], "ndcg": s["ndcg"],
+                "outdated_recall": payload["summary"]["by_type"]["outdated"]["recall"],
+            }
+    return out
+
+
 def retrieval_stats(group: str) -> Optional[dict]:
     """检索指标（Day 38，seed=42，各 run 目录独立跑）。仅 answerable + outdated。"""
     payload = _read(RESULTS / f"retrieval_{group}_s42.json")
@@ -234,6 +262,8 @@ def build() -> dict:
         "prereview_heldout": PREREVIEW_HELDOUT,
         "faithfulness": faithfulness,
         "retrieval": {g: r for g in GROUPS if (r := retrieval_stats(g))},
+        "prereview_ablation": ablation_stats(),
+        "retrieval_weight_sweep": weight_sweep_stats(),
     }
 
 

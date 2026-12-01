@@ -87,6 +87,30 @@ def test_prereview_constants_are_documented():
     assert pre["missing_error"]["block"] == 0  # 缺口类拦不住是设计边界
 
 
+def test_weight_sweep_favours_lower_weight_on_doc_metrics():
+    """权重扇的结论本身也是结论：文档侧指标单调偏向低权重，1.5 两边都痛。"""
+    sweep = build()["retrieval_weight_sweep"]
+    assert set(sweep) == {"C-auto", "D"}
+    for group in ("C-auto", "D"):
+        entry = sweep[group]
+        assert set(entry) == {"1.0", "1.2", "1.5"}
+        assert entry["1.0"]["mrr"] > entry["1.2"]["mrr"] > entry["1.5"]["mrr"]
+        assert entry["1.5"]["outdated_recall"] < entry["1.2"]["outdated_recall"]
+
+
+def test_prereview_ablation_reproduces_day24():
+    """消融必须能复现 Day 24 的数字，否则说明重算口径不对。"""
+    ab = build()["prereview_ablation"]
+    assert ab["reproduced_day24"] is True
+    assert ab["samples"] == 83
+    v = ab["variants"]
+    assert v["both"]["answerable_error_block"] == 36
+    assert v["both"]["answerable_correct_block"] == 3
+    # 证据核对在这批数据上零贡献（这就是结论，不是 bug）
+    assert v["evidence_only"]["answerable_error_block"] == 0
+    assert v["conflict_only"]["answerable_error_block"] == 36
+
+
 def test_retrieval_metrics_present_and_sane():
     """Day 38 检索指标：5 组都有、标注覆盖 100%、回灌后用 MRR 下降。"""
     data = build()["retrieval"]

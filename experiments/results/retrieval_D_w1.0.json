@@ -1,0 +1,429 @@
+{
+  "meta": {
+    "day": 38,
+    "run_dir": "experiments/runs/day31/D_s42",
+    "group": "D",
+    "kb_id": "kb-exp-D-s42",
+    "db": "D:/evokb/experiments/runs/day31/D_s42/evokb.db",
+    "metric": "Recall@5 / MRR / NDCG@5",
+    "note": "相关集由题集 source_section 的小节编号自动匹配 chunks.header_path；只评 answerable + outdated（gap/no_answer 的正确答案是「库里没有」，Recall 无定义）"
+  },
+  "summary": {
+    "k": 5,
+    "targets_total": 20,
+    "labeled": 20,
+    "label_coverage": 1.0,
+    "unlabeled_qids": [],
+    "overall": {
+      "recall": 0.95,
+      "mrr": 0.9,
+      "ndcg": 0.9131
+    },
+    "by_type": {
+      "answerable": {
+        "n": 15,
+        "recall": 0.9333,
+        "ndcg": 0.8841
+      },
+      "outdated": {
+        "n": 5,
+        "recall": 1.0,
+        "ndcg": 1.0
+      }
+    },
+    "by_variant": {
+      "new_kp": {
+        "n": 4,
+        "recall": 1.0,
+        "ndcg": 1.0
+      },
+      "same_kp": {
+        "n": 16,
+        "recall": 0.9375,
+        "ndcg": 0.8914
+      }
+    }
+  },
+  "records": [
+    {
+      "qid": "T-A-01",
+      "type": "answerable",
+      "variant": "same_kp",
+      "question": "国内出差时，OA 里的《出差申请单》最少要提前几天交？",
+      "relevant": [
+        "11d55e7d-ea08-453a-9958-bf33b86198f9"
+      ],
+      "retrieved": [
+        "8e67f822-a7cc-4f99-b71f-f0731053c2f6",
+        "11d55e7d-ea08-453a-9958-bf33b86198f9",
+        "1920c6c0-b91e-45ea-a73d-ff6cf5858814",
+        "54d7dd83-f694-42a2-b471-569d2e94f8a7",
+        "b7eacf2f-50ff-442d-a05d-8af8cd270960"
+      ],
+      "recall": 1.0,
+      "mrr": 0.5,
+      "ndcg": 0.6309
+    },
+    {
+      "qid": "T-A-02",
+      "type": "answerable",
+      "variant": "same_kp",
+      "question": "出差在外，公司每天给的餐饮补贴额度是？",
+      "relevant": [
+        "1920c6c0-b91e-45ea-a73d-ff6cf5858814"
+      ],
+      "retrieved": [
+        "1920c6c0-b91e-45ea-a73d-ff6cf5858814",
+        "c47a8442-5087-4f06-8142-b3dcc2155e59",
+        "b65da16c-9bf9-4a64-8ecd-a4681ddc6d44",
+        "396a92f9-8c1c-4508-b0ae-27a06696c719",
+        "ce0801b6-67a2-41fd-b36b-d31262203c26"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "qid": "T-A-03",
+      "type": "answerable",
+      "variant": "same_kp",
+      "question": "出差满 25 天，额外补贴怎么计算？",
+      "relevant": [
+        "9ea8efe5-4cbf-4e65-b16e-927a75038ea3"
+      ],
+      "retrieved": [
+        "9ea8efe5-4cbf-4e65-b16e-927a75038ea3",
+        "c47a8442-5087-4f06-8142-b3dcc2155e59",
+        "2baf4a33-bb11-43e8-b3ec-7e6474e3bb6e",
+        "8831f361-a49a-4474-b51e-ee959f9466dc",
+        "e5ccb580-ecda-4e1b-8467-886707a140f6"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "qid": "T-A-04",
+      "type": "answerable",
+      "variant": "same_kp",
+      "question": "驻场时如果在一线城市租公寓，每月租金最多能报到多少？",
+      "relevant": [
+        "ad2ba659-e446-40f0-9ddd-663bec6f2336"
+      ],
+      "retrieved": [
+        "414486f6-4c69-4564-a17a-3922e059ec21",
+        "ad2ba659-e446-40f0-9ddd-663bec6f2336",
+        "2fc534b7-66cc-4962-a934-4d3b55e91d97",
+        "54d7dd83-f694-42a2-b471-569d2e94f8a7",
+        "2f1a9a88-889d-4e47-aaed-b9b7d6150c0c"
+      ],
+      "recall": 1.0,
+      "mrr": 0.5,
+      "ndcg": 0.6309
+    },
+    {
+      "qid": "T-A-05",
+      "type": "answerable",
+      "variant": "same_kp",
+      "question": "旷工有哪几种后果？",
+      "relevant": [
+        "cb1a6d5e-c763-4a50-8ac3-45b73e31f1e0"
+      ],
+      "retrieved": [
+        "cb1a6d5e-c763-4a50-8ac3-45b73e31f1e0",
+        "9cd6dbee-90c1-4491-bbd3-be95300607fa",
+        "c156086b-4140-4215-9ee5-6b72b5bd3436",
+        "d69438e1-e3fd-4f77-af4d-d0029e38a17e",
+        "23f85420-34b8-4964-9375-4acbf7170168"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "qid": "T-A-06",
+      "type": "answerable",
+      "variant": "same_kp",
+      "question": "绩效评分 92 分是哪个等级？评分 55 分呢？",
+      "relevant": [
+        "b5a0aa7d-d952-40f6-9ac0-32cc3a499bd4"
+      ],
+      "retrieved": [
+        "b5a0aa7d-d952-40f6-9ac0-32cc3a499bd4",
+        "3160982a-88e5-4043-b58c-a954a0c23aff",
+        "33ba623c-3483-4cd3-80c7-ba84338d5767",
+        "e560ab1a-990a-45a9-9422-20cfd1ac3209",
+        "6b5cd2c9-98f0-4eed-88d4-73d7d635bacd"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "qid": "T-A-07",
+      "type": "answerable",
+      "variant": "same_kp",
+      "question": "哪些人离职后要受竞业禁止约束，公司给多少补偿？",
+      "relevant": [
+        "86e753dc-2328-4e43-bce1-0424af8d4c55"
+      ],
+      "retrieved": [
+        "86e753dc-2328-4e43-bce1-0424af8d4c55",
+        "c50322b3-8a11-448d-a40c-e5f276525b77",
+        "07239e40-8ec4-4627-80a0-55827623b532",
+        "d036e6d0-0ec9-4ae8-bca8-d048ed142841",
+        "2567758d-0d51-40b8-bdbf-66fe8f37b727"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "qid": "T-A-08",
+      "type": "answerable",
+      "variant": "same_kp",
+      "question": "发生大规模数据泄露时，公司要求多快响应？",
+      "relevant": [
+        "5ae8a847-53c5-4a8d-9420-f237068bf67a"
+      ],
+      "retrieved": [
+        "5ae8a847-53c5-4a8d-9420-f237068bf67a",
+        "295f889e-71ae-44aa-b664-50154bb64b64",
+        "fd800ce5-0337-4cc2-8723-06e248d58819",
+        "16d30009-b8e0-4a46-b082-1ef87d7c2c8b",
+        "60b35e1f-886c-46c5-b5b3-3b1676065371"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "qid": "T-A-09",
+      "type": "answerable",
+      "variant": "same_kp",
+      "question": "走得急先出差了，申请单还能补吗？补的期限是多久？",
+      "relevant": [
+        "6db2bab1-aa0b-4dce-857b-81543ae7a3f6"
+      ],
+      "retrieved": [
+        "6db2bab1-aa0b-4dce-857b-81543ae7a3f6",
+        "a29a30d4-1f19-4a0a-b8dc-aa56618eda22",
+        "b1e6101e-03af-455f-95d8-a53ef103313f",
+        "6d876517-8ae1-4223-ba94-7dc44e0f852e",
+        "b7eacf2f-50ff-442d-a05d-8af8cd270960"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "qid": "T-A-10",
+      "type": "answerable",
+      "variant": "same_kp",
+      "question": "差旅费要报销 8000 元，审批走哪一级？",
+      "relevant": [
+        "5b02f186-4f48-44f1-b3ab-ab4370ef2f44"
+      ],
+      "retrieved": [
+        "60def240-9c28-46e8-849b-5ac33c7b16a9",
+        "fd800ce5-0337-4cc2-8723-06e248d58819",
+        "f02eccee-46bf-4fd8-b00c-ca721f70097a",
+        "d69438e1-e3fd-4f77-af4d-d0029e38a17e",
+        "2d0ac7cb-7ec9-4218-844f-148aed70c827"
+      ],
+      "recall": 0.0,
+      "mrr": 0.0,
+      "ndcg": 0.0
+    },
+    {
+      "qid": "T-A-11",
+      "type": "answerable",
+      "variant": "same_kp",
+      "question": "女员工剖腹产一共能休多少天？",
+      "relevant": [
+        "3f7b0c41-f811-479f-b129-5788182d52dc"
+      ],
+      "retrieved": [
+        "3f7b0c41-f811-479f-b129-5788182d52dc",
+        "ef5bf58f-21ce-4389-81bf-35c48151f201",
+        "23f85420-34b8-4964-9375-4acbf7170168",
+        "63101460-8543-47dd-ba48-2984f7fa203d",
+        "f02eccee-46bf-4fd8-b00c-ca721f70097a"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "qid": "T-A-12",
+      "type": "answerable",
+      "variant": "same_kp",
+      "question": "离职后多久能拿到离职证明？",
+      "relevant": [
+        "5a17e416-a59d-415d-be61-708ed44aab83"
+      ],
+      "retrieved": [
+        "5a17e416-a59d-415d-be61-708ed44aab83",
+        "86e753dc-2328-4e43-bce1-0424af8d4c55",
+        "33ba623c-3483-4cd3-80c7-ba84338d5767",
+        "492c707b-e960-4a70-be35-8bd40db1e107",
+        "8907b1ee-15e7-4217-8ae9-f125cec88306"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "qid": "T-A-13",
+      "type": "answerable",
+      "variant": "new_kp",
+      "question": "自己的手机连公司 Wi-Fi 需要做什么？能连有线内网吗？",
+      "relevant": [
+        "1d4f3208-ff31-4777-b1fa-b35e02931886"
+      ],
+      "retrieved": [
+        "1d4f3208-ff31-4777-b1fa-b35e02931886",
+        "6db2bab1-aa0b-4dce-857b-81543ae7a3f6",
+        "295f889e-71ae-44aa-b664-50154bb64b64",
+        "396a92f9-8c1c-4508-b0ae-27a06696c719",
+        "30f821b6-b97e-4411-ba9f-607486bafe17"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "qid": "T-A-14",
+      "type": "answerable",
+      "variant": "new_kp",
+      "question": "公司主动解除劳动合同（非过错），经济补偿金怎么算？有没有上限？",
+      "relevant": [
+        "8831f361-a49a-4474-b51e-ee959f9466dc"
+      ],
+      "retrieved": [
+        "8831f361-a49a-4474-b51e-ee959f9466dc",
+        "51659ecc-e3e8-4899-a0e2-1b48db1def79",
+        "07239e40-8ec4-4627-80a0-55827623b532",
+        "a0a676b4-7924-4f6a-9f38-b181017183da",
+        "36d39d70-7792-4da1-abfd-9cf6a68a5ccd"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "qid": "T-A-15",
+      "type": "answerable",
+      "variant": "new_kp",
+      "question": "出差前能预借多少钱？",
+      "relevant": [
+        "c40b9713-16cf-4feb-a6aa-fd5ae6d30850"
+      ],
+      "retrieved": [
+        "c40b9713-16cf-4feb-a6aa-fd5ae6d30850",
+        "a03d1106-b111-4bb1-bd22-0ad698b30953",
+        "48e01970-35b0-430f-8c49-e859551dfb01",
+        "560e918a-bf34-42c9-8298-f5bfa840cdcb",
+        "c47a8442-5087-4f06-8142-b3dcc2155e59"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "qid": "T-O-01",
+      "type": "outdated",
+      "variant": "same_kp",
+      "question": "现在出差打电话报销，每天的上限还是 30 元吗？",
+      "relevant": [
+        "65e340c8-c56e-4636-a0f4-5e38f53085c6"
+      ],
+      "retrieved": [
+        "65e340c8-c56e-4636-a0f4-5e38f53085c6",
+        "48e01970-35b0-430f-8c49-e859551dfb01",
+        "33ba623c-3483-4cd3-80c7-ba84338d5767",
+        "560e918a-bf34-42c9-8298-f5bfa840cdcb",
+        "54d7dd83-f694-42a2-b471-569d2e94f8a7"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "qid": "T-O-02",
+      "type": "outdated",
+      "variant": "same_kp",
+      "question": "员工级坐高铁现在是什么待遇？",
+      "relevant": [
+        "95f0c670-43ec-4181-b421-ed656890a896"
+      ],
+      "retrieved": [
+        "95f0c670-43ec-4181-b421-ed656890a896",
+        "fb3f880c-9348-4be7-999d-8340e242dcbc",
+        "b29b916c-52c2-499a-8bdf-f28bda917d36",
+        "ef5bf58f-21ce-4389-81bf-35c48151f201",
+        "23f85420-34b8-4964-9375-4acbf7170168"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "qid": "T-O-03",
+      "type": "outdated",
+      "variant": "same_kp",
+      "question": "请病假期间现在能拿百分之多少的工资？",
+      "relevant": [
+        "abc9192c-a3cb-460d-9be1-e61c0720c57d"
+      ],
+      "retrieved": [
+        "abc9192c-a3cb-460d-9be1-e61c0720c57d",
+        "c50322b3-8a11-448d-a40c-e5f276525b77",
+        "d5ab2e4c-994e-4a7f-99ec-70f03e683327",
+        "6d876517-8ae1-4223-ba94-7dc44e0f852e",
+        "2baf4a33-bb11-43e8-b3ec-7e6474e3bb6e"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "qid": "T-O-04",
+      "type": "outdated",
+      "variant": "same_kp",
+      "question": "请客户吃饭，员工级现在一次能报多少？",
+      "relevant": [
+        "4b1a6026-1c72-4b72-8850-4b359b869d59"
+      ],
+      "retrieved": [
+        "4b1a6026-1c72-4b72-8850-4b359b869d59",
+        "54d7dd83-f694-42a2-b471-569d2e94f8a7",
+        "95f0c670-43ec-4181-b421-ed656890a896",
+        "fb3f880c-9348-4be7-999d-8340e242dcbc",
+        "de07375d-0cba-403d-9152-f7a5cca25fa8"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "qid": "T-O-05",
+      "type": "outdated",
+      "variant": "new_kp",
+      "question": "单次培训费超过多少要总经理审批？",
+      "relevant": [
+        "b632bc68-45f0-4fbf-8ff6-c3c24755ef3d"
+      ],
+      "retrieved": [
+        "b632bc68-45f0-4fbf-8ff6-c3c24755ef3d",
+        "de07375d-0cba-403d-9152-f7a5cca25fa8",
+        "11d55e7d-ea08-453a-9958-bf33b86198f9",
+        "48e01970-35b0-430f-8c49-e859551dfb01",
+        "5875dc6c-33b5-4b20-bad7-84f5b7b655f3"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    }
+  ]
+}

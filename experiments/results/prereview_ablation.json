@@ -1,0 +1,84 @@
+{
+ "meta": {
+  "day": 39,
+  "raw": "experiments/runs/prereview_heldout_b44d9fb4.jsonl",
+  "samples": 83,
+  "policy": "DEFAULT_POLICY（conflict→block, potential→flag）",
+  "note": "离线重算：raw 里已有 conflict/evidence 原始结论，decide() 是纯函数；RAGAS 不进 block 条件（ADR 0010），不在消融项里",
+  "reproduced_day24": true
+ },
+ "summary": {
+  "conflict_only": {
+   "answerable_error_block": 36,
+   "answerable_error_n": 39,
+   "answerable_error_rate": 0.9231,
+   "answerable_correct_block": 3,
+   "answerable_correct_n": 13,
+   "false_block_rate": 0.2308
+  },
+  "evidence_only": {
+   "answerable_error_block": 0,
+   "answerable_error_n": 39,
+   "answerable_error_rate": 0.0,
+   "answerable_correct_block": 0,
+   "answerable_correct_n": 13,
+   "false_block_rate": 0.0
+  },
+  "both": {
+   "answerable_error_block": 36,
+   "answerable_error_n": 39,
+   "answerable_error_rate": 0.9231,
+   "answerable_correct_block": 3,
+   "answerable_correct_n": 13,
+   "false_block_rate": 0.2308
+  }
+ },
+ "tally": {
+  "conflict_only": {
+   "missing_correct": {
+    "pass": 9
+   },
+   "missing_error": {
+    "pass": 22
+   },
+   "wrong_correct": {
+    "pass": 10,
+    "block": 3
+   },
+   "wrong_error": {
+    "block": 36,
+    "pass": 3
+   }
+  },
+  "evidence_only": {
+   "missing_correct": {
+    "pass": 9
+   },
+   "missing_error": {
+    "pass": 22
+   },
+   "wrong_correct": {
+    "pass": 13
+   },
+   "wrong_error": {
+    "pass": 39
+   }
+  },
+  "both": {
+   "missing_correct": {
+    "pass": 9
+   },
+   "missing_error": {
+    "pass": 22
+   },
+   "wrong_correct": {
+    "pass": 10,
+    "block": 3
+   },
+   "wrong_error": {
+    "block": 36,
+    "pass": 3
+   }
+  }
+ }
+}

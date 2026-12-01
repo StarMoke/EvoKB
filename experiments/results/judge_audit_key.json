@@ -1,0 +1,194 @@
+[
+ {
+  "n": 1,
+  "group": "D",
+  "seed": "44",
+  "qid": "T-A-08",
+  "type": "answerable",
+  "judge_correct": true
+ },
+ {
+  "n": 2,
+  "group": "D",
+  "seed": "42",
+  "qid": "T-A-03",
+  "type": "answerable",
+  "judge_correct": true
+ },
+ {
+  "n": 3,
+  "group": "D",
+  "seed": "42",
+  "qid": "T-A-09",
+  "type": "answerable",
+  "judge_correct": true
+ },
+ {
+  "n": 4,
+  "group": "C",
+  "seed": "42",
+  "qid": "T-A-06",
+  "type": "answerable",
+  "judge_correct": true
+ },
+ {
+  "n": 5,
+  "group": "D",
+  "seed": "43",
+  "qid": "T-A-01",
+  "type": "answerable",
+  "judge_correct": false
+ },
+ {
+  "n": 6,
+  "group": "C-auto",
+  "seed": "43",
+  "qid": "T-A-14",
+  "type": "answerable",
+  "judge_correct": false
+ },
+ {
+  "n": 7,
+  "group": "C-auto",
+  "seed": "42",
+  "qid": "T-A-10",
+  "type": "answerable",
+  "judge_correct": false
+ },
+ {
+  "n": 8,
+  "group": "C-auto",
+  "seed": "42",
+  "qid": "T-G-03",
+  "type": "gap",
+  "judge_correct": true
+ },
+ {
+  "n": 9,
+  "group": "B",
+  "seed": "42",
+  "qid": "T-G-02",
+  "type": "gap",
+  "judge_correct": true
+ },
+ {
+  "n": 10,
+  "group": "B",
+  "seed": "44",
+  "qid": "T-G-08",
+  "type": "gap",
+  "judge_correct": true
+ },
+ {
+  "n": 11,
+  "group": "A",
+  "seed": "43",
+  "qid": "T-G-14",
+  "type": "gap",
+  "judge_correct": true
+ },
+ {
+  "n": 12,
+  "group": "C-auto",
+  "seed": "42",
+  "qid": "T-G-10",
+  "type": "gap",
+  "judge_correct": true
+ },
+ {
+  "n": 13,
+  "group": "B",
+  "seed": "43",
+  "qid": "T-G-10",
+  "type": "gap",
+  "judge_correct": false
+ },
+ {
+  "n": 14,
+  "group": "C-auto",
+  "seed": "43",
+  "qid": "T-G-11",
+  "type": "gap",
+  "judge_correct": false
+ },
+ {
+  "n": 15,
+  "group": "B",
+  "seed": "42",
+  "qid": "T-G-09",
+  "type": "gap",
+  "judge_correct": false
+ },
+ {
+  "n": 16,
+  "group": "C-auto",
+  "seed": "42",
+  "qid": "T-G-08",
+  "type": "gap",
+  "judge_correct": false
+ },
+ {
+  "n": 17,
+  "group": "D",
+  "seed": "44",
+  "qid": "T-O-01",
+  "type": "outdated",
+  "judge_correct": true
+ },
+ {
+  "n": 18,
+  "group": "C-auto",
+  "seed": "43",
+  "qid": "T-O-04",
+  "type": "outdated",
+  "judge_correct": false
+ },
+ {
+  "n": 19,
+  "group": "D",
+  "seed": "43",
+  "qid": "T-O-05",
+  "type": "outdated",
+  "judge_correct": false
+ },
+ {
+  "n": 20,
+  "group": "C",
+  "seed": "42",
+  "qid": "T-O-03",
+  "type": "outdated",
+  "judge_correct": false
+ },
+ {
+  "n": 21,
+  "group": "C-auto",
+  "seed": "42",
+  "qid": "T-N-02",
+  "type": "no_answer",
+  "judge_correct": true
+ },
+ {
+  "n": 22,
+  "group": "B",
+  "seed": "42",
+  "qid": "T-N-03",
+  "type": "no_answer",
+  "judge_correct": true
+ },
+ {
+  "n": 23,
+  "group": "D",
+  "seed": "43",
+  "qid": "T-N-01",
+  "type": "no_answer",
+  "judge_correct": true
+ },
+ {
+  "n": 24,
+  "group": "D",
+  "seed": "42",
+  "qid": "T-N-05",
+  "type": "no_answer",
+  "judge_correct": true
+ }
+]

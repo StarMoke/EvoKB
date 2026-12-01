@@ -107,7 +107,7 @@ Python 3.13 与 bge 模型（约 100MB）。所以快速开始不是「5 分钟�
 **跑测试**：
 
 ```powershell
-uv run pytest -q            # 808 条
+uv run pytest -q            # 810 条
 uv run ruff check .
 ```
 
