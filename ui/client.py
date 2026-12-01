@@ -133,6 +133,17 @@ class EvoKBClient:
             json={"operator": operator, "reason": reason},
         )
 
+    def list_injection_tasks(
+        self, kb_id: str | None = None, status: str | None = None, limit: int = 50,
+    ) -> Dict[str, Any]:
+        """回灌任务列表（按创建时间倒序）。仪表盘看 pending/done/failed 用。"""
+        params: Dict[str, Any] = {"limit": limit}
+        if kb_id:
+            params["kb_id"] = kb_id
+        if status:
+            params["status"] = status
+        return self._request("GET", "/api/injection-tasks", params=params)
+
     def run_injection_tasks(self) -> Dict[str, Any]:
         """在本进程里把 pending 回灌任务跑完（Day 30）。写完立即可检索。"""
         return self._request("POST", "/api/injection-tasks/run")

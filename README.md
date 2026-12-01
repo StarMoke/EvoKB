@@ -107,7 +107,7 @@ Python 3.13 与 bge 模型（约 100MB）。所以快速开始不是「5 分钟�
 **跑测试**：
 
 ```powershell
-uv run pytest -q            # 810 条
+uv run pytest -q            # 826 条
 uv run ruff check .
 ```
 
@@ -230,7 +230,7 @@ uv run uvicorn app.main:app --port 8000    # 后端先开着
 
 ```text
 app/            FastAPI 后端（rag / gaps / experiences / prereview / injection / docupdate / graphs）
-ui/             Streamlit 三页（问答 / 知识缺口 / 审核台）+ 统一主题（ui/theme.py），只走 HTTP
+ui/             Streamlit 四页（仪表盘 / 问答 / 知识缺口 / 审核台）+ 统一主题（ui/theme.py），只走 HTTP
 alembic/        数据库迁移（9 张表）
 data/           虚构企业语料（ingest / heldout / v2）、问题集、带标签的纠正数据集
 experiments/    五组对照实验框架、判分口径、数据汇总、报告与图表
