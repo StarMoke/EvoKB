@@ -148,6 +148,29 @@ def weight_sweep_stats() -> dict:
     return out
 
 
+def judge_audit_stats() -> Optional[dict]:
+    """判分器校验（Day 39）：一致率/κ 与口径敏感性。必须带 labels_source。"""
+    audit = _read(RESULTS / "judge_audit_result.json")
+    rules = _read(RESULTS / "judge_rule_sensitivity.json")
+    if not audit:
+        return None
+    return {
+        "n": audit["n_scored"],
+        "labels_source": audit["labels_source"],
+        "agreement": audit["agreement"],
+        "kappa": audit["kappa"],
+        "by_type": {k: v["agreement"] for k, v in audit["by_type"].items()},
+        "disagreements": [d["n"] for d in audit.get("disagreements", [])],
+        "rule_sensitivity": None if not rules else {
+            "judge_v2_version": rules["judge_v2_version"],
+            "agreement": rules["agreement"],
+            "kappa": rules["kappa"],
+            "flips": len(rules["flips"]),
+            "flip_types": rules["flip_types"],
+        },
+    }
+
+
 def retrieval_stats(group: str) -> Optional[dict]:
     """检索指标（Day 38，seed=42，各 run 目录独立跑）。仅 answerable + outdated。"""
     payload = _read(RESULTS / f"retrieval_{group}_s42.json")
@@ -264,6 +287,7 @@ def build() -> dict:
         "retrieval": {g: r for g in GROUPS if (r := retrieval_stats(g))},
         "prereview_ablation": ablation_stats(),
         "retrieval_weight_sweep": weight_sweep_stats(),
+        "judge_audit": judge_audit_stats(),
     }
 
 

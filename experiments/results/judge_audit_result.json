@@ -1,0 +1,40 @@
+{
+ "labels_source": "ai_prefill_human_confirmed",
+ "n_scored": 24,
+ "n_unfilled": 0,
+ "agreement": 0.9583,
+ "kappa": 0.913,
+ "human_correct_rate": 0.625,
+ "judge_correct_rate": 0.5833,
+ "disagreements": [
+  {
+   "n": 13,
+   "qid": "T-G-10",
+   "group": "B",
+   "type": "gap",
+   "human_correct": true,
+   "judge_correct": false,
+   "agree": false,
+   "question": "实习生有年终奖和带薪年假吗？",
+   "system_answer": "实习生不享受年终奖、股权激励、带薪年假 [1]。"
+  }
+ ],
+ "by_type": {
+  "answerable": {
+   "n": 7,
+   "agreement": 1.0
+  },
+  "gap": {
+   "n": 9,
+   "agreement": 0.8889
+  },
+  "outdated": {
+   "n": 4,
+   "agreement": 1.0
+  },
+  "no_answer": {
+   "n": 4,
+   "agreement": 1.0
+  }
+ }
+}

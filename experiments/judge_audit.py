@@ -46,13 +46,14 @@ SHEET = RESULTS / "judge_audit_sheet.csv"
 KEY = RESULTS / "judge_audit_key.json"
 RUBRIC = RESULTS / "judge_audit_rubric.md"
 OUT = RESULTS / "judge_audit_result.json"
+OUT_RULES = RESULTS / "judge_rule_sensitivity.json"
 
 # 分层配额：题型 × 判分结论（尽量让「判对」和「判错」都有，否则 κ 没意义）
 QUOTA = {"answerable": 8, "gap": 10, "outdated": 6, "no_answer": 6}
 TYPE_TITLE = {"answerable": "可答", "gap": "缺口", "outdated": "过时", "no_answer": "无答案"}
 
-YES = {"对", "正确", "是", "1", "true", "y", "yes", "✓"}
-NO = {"错", "错误", "否", "0", "false", "n", "no", "✗"}
+YES = {"对", "正确", "是", "1", "true", "y", "yes", "✓", "√", "ok"}
+NO = {"错", "错误", "否", "0", "false", "n", "no", "✗", "×", "x", "ng"}
 
 
 def load_pool() -> List[dict]:
@@ -166,10 +167,21 @@ def cohens_kappa(pairs: List[tuple]) -> Optional[float]:
     return round((po - pe) / (1 - pe), 4)
 
 
-def score() -> int:
+def read_sheet_rows(path: Path = SHEET) -> List[dict]:
+    """读 CSV，容忍 Excel 存成 GBK / UTF-8 / UTF-8-BOM（Windows 上很容易发生）。"""
+    raw = path.read_bytes()
+    for encoding in ("utf-8-sig", "utf-8", "gbk"):
+        try:
+            text = raw.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+        return list(csv.DictReader(text.splitlines()))
+    raise SystemExit(f"✗ 读不了 {path}（编码不对）——用 Excel「另存为 CSV UTF-8」再试")
+
+
+def score(sheet: Path = SHEET, labels_source: str = "human") -> int:
     key = load_key()
-    with SHEET.open(encoding="utf-8-sig", newline="") as fh:
-        rows = list(csv.DictReader(fh))
+    rows = read_sheet_rows(sheet)
     pairs, missing, details = [], [], []
     for row in rows:
         n = int(row["序号"])
@@ -193,6 +205,7 @@ def score() -> int:
     agree = sum(1 for d in details if d["agree"])
     kappa = cohens_kappa(pairs)
     result = {
+        "labels_source": labels_source,
         "n_scored": len(pairs),
         "n_unfilled": len(missing),
         "agreement": round(agree / len(pairs), 4),
@@ -229,6 +242,67 @@ def score() -> int:
     return 0
 
 
+def compare_rules() -> int:
+    """B：同一批样本用 judge-v1 规则再判一遍，看与 judge-v2 的一致率与翻转条目。
+
+    为什么有用：v1/v2 只差 `gap` 一条规则（v1 要求必须拒答）。如果翻转全落在 gap 题上，
+    就说明「口径敏感性」是可解释的，而不是模型掘动。
+    注意：这不是「换一个模型」——我们没有第二个可用 Key，只能换口径，报告里必须写清。
+    """
+    from app.llm.client import get_llm  # noqa: PLC0415
+    from experiments.judging import (  # noqa: PLC0415
+        EXPERIMENT_JUDGE_VERSION,
+        JUDGE_VERSION,
+        judge,
+    )
+
+    key = load_key()
+    rows = read_sheet_rows()
+    llm = get_llm()
+    pairs, flips = [], []
+    for row in rows:
+        n = int(row["序号"])
+        item = {
+            "type": key[n]["type"],
+            "question": row["问题"],
+            "standard_answer": row["标准答案"],
+        }
+        v1 = judge(llm, item, row["系统答案"])["correct"]
+        v2 = key[n]["judge_correct"]
+        if v1 is None:
+            continue
+        pairs.append((v1, v2))
+        if v1 != v2:
+            flips.append({
+                "n": n, "qid": key[n]["qid"], "type": key[n]["type"],
+                "v1_correct": v1, "v2_correct": v2,
+                "question": row["问题"],
+                "system_answer": row["系统答案"][:160],
+            })
+    kappa = cohens_kappa(pairs)
+    agree = sum(1 for a, b in pairs if a == b)
+    result = {
+        "judge_v1_version": JUDGE_VERSION,
+        "judge_v2_version": EXPERIMENT_JUDGE_VERSION,
+        "n": len(pairs),
+        "agreement": round(agree / len(pairs), 4) if pairs else None,
+        "kappa": kappa,
+        "flips": flips,
+        "flip_types": {t: sum(1 for f in flips if f["type"] == t) for t in QUOTA},
+    }
+    OUT_RULES.write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"v1 vs v2：{len(pairs)} 条｜一致率 {result['agreement']:.1%}｜"
+          f"κ={kappa}｜翻转 {len(flips)} 条")
+    for t, count in result["flip_types"].items():
+        if count:
+            print(f"   翻转集中在 {TYPE_TITLE[t]}：{count} 条")
+    for f in flips:
+        print(f"   #{f['n']} {f['qid']}（{f['type']}）v1={'对' if f['v1_correct'] else '错'} "
+              f"v2={'对' if f['v2_correct'] else '错'}")
+    print(f"结果 → {OUT_RULES.relative_to(_ROOT)}")
+    return 0
+
+
 def main(argv=None) -> int:
     from app.utils.console import ensure_utf8_stdout
 
@@ -236,6 +310,11 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="判分器人工校验")
     ap.add_argument("--sample", action="store_true", help="生成盲测表")
     ap.add_argument("--score", action="store_true", help="按填好的表算一致率与 κ")
+    ap.add_argument("--compare-rules", action="store_true",
+                    help="用 judge-v1 规则重判同一批样本，看口径敏感性")
+    ap.add_argument("--sheet", help="指定另一份表（如预填表）")
+    ap.add_argument("--labels-source", default="human",
+                    help="标签来源（写进结果里，防止把 AI 预填说成人工）")
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args(argv)
 
@@ -251,7 +330,9 @@ def main(argv=None) -> int:
               f"\n  2) {RUBRIC.relative_to(_ROOT)}（填之前先看口径）")
         return 0
     if args.score:
-        return score()
+        return score(Path(args.sheet) if args.sheet else SHEET, args.labels_source)
+    if args.compare_rules:
+        return compare_rules()
     print("用 --sample 生成盲测表，或 --score 算结果")
     return 1
 

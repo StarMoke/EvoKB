@@ -1490,5 +1490,32 @@
         "outdated_recall": 0.6
       }
     }
+  },
+  "judge_audit": {
+    "n": 24,
+    "labels_source": "ai_prefill_human_confirmed",
+    "agreement": 0.9583,
+    "kappa": 0.913,
+    "by_type": {
+      "answerable": 1.0,
+      "gap": 0.8889,
+      "outdated": 1.0,
+      "no_answer": 1.0
+    },
+    "disagreements": [
+      13
+    ],
+    "rule_sensitivity": {
+      "judge_v2_version": "judge-v2:0534c7ed",
+      "agreement": 0.8333,
+      "kappa": 0.6667,
+      "flips": 4,
+      "flip_types": {
+        "answerable": 0,
+        "gap": 4,
+        "outdated": 0,
+        "no_answer": 0
+      }
+    }
   }
 }

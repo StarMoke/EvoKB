@@ -87,6 +87,19 @@ def test_prereview_constants_are_documented():
     assert pre["missing_error"]["block"] == 0  # 缺口类拦不住是设计边界
 
 
+def test_judge_audit_is_labelled_honestly():
+    """判分校验的标签来源必须写清楚；不能把 AI 预填当人工 κ 用。"""
+    audit = build()["judge_audit"]
+    assert audit["n"] == 24
+    assert audit["labels_source"] == "ai_prefill_human_confirmed"
+    assert audit["agreement"] == 0.9583 and audit["kappa"] == 0.913
+    # 口径敏感性：翻转只能出现在缺口类
+    sens = audit["rule_sensitivity"]
+    assert sens["flips"] == 4
+    assert sens["flip_types"]["gap"] == 4
+    assert all(sens["flip_types"][t] == 0 for t in ("answerable", "outdated", "no_answer"))
+
+
 def test_weight_sweep_favours_lower_weight_on_doc_metrics():
     """权重扇的结论本身也是结论：文档侧指标单调偏向低权重，1.5 两边都痛。"""
     sweep = build()["retrieval_weight_sweep"]

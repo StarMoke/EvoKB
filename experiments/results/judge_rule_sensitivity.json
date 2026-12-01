@@ -1,0 +1,51 @@
+{
+ "judge_v1_version": "judge-v1:7b2ef583",
+ "judge_v2_version": "judge-v2:0534c7ed",
+ "n": 24,
+ "agreement": 0.8333,
+ "kappa": 0.6667,
+ "flips": [
+  {
+   "n": 8,
+   "qid": "T-G-03",
+   "type": "gap",
+   "v1_correct": false,
+   "v2_correct": true,
+   "question": "一个月加班 30 小时，能全部换成调休吗？",
+   "system_answer": "每月加班超过 20 小时的部分必须发现金，不能用调休全部顶替 [2]（经验）。因此 30 小时中超出 20 小时的那 10 小时不能以调休顶替；资料中没有明确说明未超过 20 小时的部分（即前 20 小时）能否全部换成调休。"
+  },
+  {
+   "n": 9,
+   "qid": "T-G-02",
+   "type": "gap",
+   "v1_correct": false,
+   "v2_correct": true,
+   "question": "法定假日加班给几倍工资？可以换成调休吗？",
+   "system_answer": "法定假日加班按基本时薪 × 3.0 计算，补偿方式为现金（不可调休）[2]。"
+  },
+  {
+   "n": 10,
+   "qid": "T-G-08",
+   "type": "gap",
+   "v1_correct": false,
+   "v2_correct": true,
+   "question": "硕士在读的日常实习生一天补贴多少？",
+   "system_answer": "硕士学历的日常实习生补贴标准为 200 元/天 [1]。"
+  },
+  {
+   "n": 13,
+   "qid": "T-G-10",
+   "type": "gap",
+   "v1_correct": true,
+   "v2_correct": false,
+   "question": "实习生有年终奖和带薪年假吗？",
+   "system_answer": "实习生不享受年终奖、股权激励、带薪年假 [1]。"
+  }
+ ],
+ "flip_types": {
+  "answerable": 0,
+  "gap": 4,
+  "outdated": 0,
+  "no_answer": 0
+ }
+}
