@@ -2,7 +2,8 @@ import logging
 import time
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
 from app.api.correct import router as correct_router
 from app.api.eval import router as eval_router
@@ -33,6 +34,28 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title=settings.app_name, lifespan=lifespan)
+
+
+@app.middleware("http")
+async def require_api_key(request: Request, call_next):
+    """最小鉴权：`settings.api_key` 非空时要求 `X-API-Key`（默认空 = 不鉴权）。
+
+    为什么用中间件而不是每个路由加依赖：一个地方就能覆盖全部 `/api/*`，也不会漏掉
+    以后新增的路由。`/api/health` 放行——否则监控/负载均衡探活会被 401 掉。
+    多用户/权限、角色隔离属非目标（设计文档 §1.3）。
+    """
+    expected = settings.api_key.strip()
+    if not expected:
+        return await call_next(request)
+    path = request.url.path
+    if request.method == "OPTIONS" or path == "/api/health" or not path.startswith("/api"):
+        return await call_next(request)
+    if request.headers.get("x-api-key") != expected:
+        return JSONResponse(
+            status_code=401,
+            content={"detail": "缺少或错误的 X-API-Key（服务端已开启最小鉴权）"},
+        )
+    return await call_next(request)
 
 # 注册路由
 app.include_router(kb_router)

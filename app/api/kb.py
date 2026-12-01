@@ -1,6 +1,5 @@
 import logging
 import re
-import shutil
 import uuid
 from pathlib import Path, PureWindowsPath
 from typing import List, Optional
@@ -21,6 +20,46 @@ from app.ingest.loader import ingest_document
 router = APIRouter(prefix="/api", tags=["knowledge_base"])
 
 logger = logging.getLogger(__name__)
+
+
+def allowed_extensions() -> set:
+    return {e.strip().lower() for e in settings.allowed_upload_ext.split(",") if e.strip()}
+
+
+def _check_upload_type(name: str) -> None:
+    """扩展名白名单。415 而不是 400：文件名本身没问题，是类型不支持。"""
+    ext = Path(name).suffix.lower()
+    allowed = allowed_extensions()
+    if ext not in allowed:
+        raise HTTPException(
+            status_code=415,
+            detail=f"不支持的文件类型 {ext or '（无扩展名）'}；允许：{'、'.join(sorted(allowed))}",
+        )
+
+
+def _save_with_limit(source, dst: Path) -> int:
+    """边写边计数，超限删文件并 413。
+
+    为什么不先查 `UploadFile.size` 再保存：size 是客户端声明的（也可能为空），
+    真卡住内存/磁盘的是实际字节数。1MB 一片地读，超限立刻停，不会把大文件先落完盘。
+    """
+    max_bytes = max(0, int(settings.max_upload_mb)) * 1024 * 1024
+    written = 0
+    with dst.open("wb") as fh:
+        while True:
+            chunk = source.read(1024 * 1024)
+            if not chunk:
+                break
+            written += len(chunk)
+            if max_bytes and written > max_bytes:
+                fh.close()
+                dst.unlink(missing_ok=True)
+                raise HTTPException(
+                    status_code=413,
+                    detail=f"文件超过 {settings.max_upload_mb} MB 限制",
+                )
+            fh.write(chunk)
+    return written
 
 
 class CreateKBRequest(BaseModel):
@@ -110,6 +149,7 @@ def upload_document(kb_id: str, file: UploadFile, background_tasks: BackgroundTa
     """
     # 文件名来自客户端，不可信：先清理，再校验（要在 try 之外，否则 400 会被包成 500）
     safe_name = safe_upload_name(file.filename)
+    _check_upload_type(safe_name)
 
     upload_dir = Path(settings.upload_dir)
     upload_dir.mkdir(parents=True, exist_ok=True)
@@ -121,8 +161,7 @@ def upload_document(kb_id: str, file: UploadFile, background_tasks: BackgroundTa
 
     try:
         # 保存到临时目录（放进 try，写入中途失败也能清理）
-        with file_path.open("wb") as f:
-            shutil.copyfileobj(file.file, f)
+        _save_with_limit(file.file, file_path)
 
         # 摄取文档
         doc_id = ingest_document(kb_id, str(file_path), safe_name)
@@ -135,6 +174,9 @@ def upload_document(kb_id: str, file: UploadFile, background_tasks: BackgroundTa
         background_tasks.add_task(_post_ingest_handlers, kb_id=kb_id, doc_id=doc_id)
 
         return {"document_id": doc_id, "status": "ready", "chunks": chunk_count}
+    except HTTPException:
+        # 415（类型）/413（超限）/400（文件名）是**有意抛出**的，不能被下面的 500 吞掉
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
     finally:

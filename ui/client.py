@@ -50,6 +50,10 @@ class EvoKBClient:
         self._transport = transport
 
     def _request(self, method: str, path: str, **kwargs) -> Any:
+        # 后端开了最小鉴权（EVOKB_API_KEY）时自动带 X-API-Key；没设就不发
+        key = (os.environ.get("EVOKB_API_KEY") or "").strip()
+        if key:
+            kwargs.setdefault("headers", {"X-API-Key": key})
         try:
             with httpx.Client(base_url=self.base_url, timeout=self.timeout,
                               transport=self._transport) as client:

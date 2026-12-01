@@ -96,6 +96,17 @@ class Settings(BaseSettings):
     chroma_path: str = (PROJECT_ROOT / "chroma_data").as_posix()
     upload_dir: str = (PROJECT_ROOT / "uploads").as_posix()
 
+    # 上传限制（Day 41）
+    # 为什么要卡：单机 MVP 没有队列，一个几百 MB 的 PDF 会把嵌入模型卡住几分钟，
+    # 整个服务跟着不响应。默认 20MB 对「企业制度文档」已经富余。
+    max_upload_mb: int = 20
+    allowed_upload_ext: str = ".md,.txt,.docx,.pdf"
+
+    # 最小鉴权（Day 41）：设了就要求请求头 `X-API-Key`；**默认空 = 不鉴权**。
+    # 为什么不默认开：本地演示/实验脚本上百处调用，开了会把现成流程全打断；
+    # 真要暴露到内网时再在 .env 里设一个。多用户/权限体系属非目标。
+    api_key: str = ""
+
     # .env 按项目根目录定位，不依赖当前工作目录
     model_config = ConfigDict(env_file=str(PROJECT_ROOT / ".env"))
 

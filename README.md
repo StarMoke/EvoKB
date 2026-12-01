@@ -107,7 +107,7 @@ Python 3.13 与 bge 模型（约 100MB）。所以快速开始不是「5 分钟�
 **跑测试**：
 
 ```powershell
-uv run pytest -q            # 826 条
+uv run pytest -q            # 838 条
 uv run ruff check .
 ```
 
@@ -253,6 +253,8 @@ tests/          775 条测试（存储隔离到临时目录）
 | 依赖维护状态 | **`langchain-community` 已停止维护**，项目还在用它的 `SQLiteCache` 与 PDF/DOCX loader；迁移路径见 ADR 0001 的备注 |
 | Chroma 进程内缓存 | HNSW 索引是进程内缓存（ADR 0012）：**独立 worker 进程写入的经验，常驻 API 进程看不见**，所以回灌要在同一进程里执行（审核台侧栏的「执行待处理回灌」） |
 | 单机 | 没有多用户 / 权限 / 分布式（非目标），SQLite + 本地 Chroma |
+| 上传限制 | 默认单文件 20MB、只收 `.md/.txt/.docx/.pdf`（超限 413 / 不支持 415），大文件请先转 Markdown |
+| 鉴权 | 只有可选的单 `X-API-Key`（默认关，`API_KEY` 一设就生效）；**不是多用户权限体系** |
 | 演示视频 | 待录（脚本：[`docs/demo_script.md`](docs/demo_script.md)） |
 
 ---
@@ -267,3 +269,5 @@ tests/          775 条测试（存储隔离到临时目录）
 | [`docs/devlog/`](docs/devlog/) | 35 天每日开发日志（问题、取舍、踩过的坑） |
 | [`docs/interview.md`](docs/interview.md) | 七个面试预埋点（每个 3–5 句，带实测数据） |
 | [`docs/demo_script.md`](docs/demo_script.md) | 演示视频录制脚本 |
+| [`CHANGELOG.md`](CHANGELOG.md) | 按 tag 的变更记录 |
+| [`LICENSE`](LICENSE) | MIT |
