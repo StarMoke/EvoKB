@@ -69,6 +69,18 @@ def body(items=None):
     return {"items": items, "total": len(items), "limit": 50, "offset": 0}
 
 
+TRACE = {
+    "packet": PACKET,
+    "timeline": [{
+        "id": "s1", "from_status": "candidate", "to_status": "verified",
+        "trigger": "manual_review", "operator": "alice",
+        "created_at": "2026-11-25T10:00:00+00:00",
+    }],
+    "gap": {"id": "g1", "question": "一线城市住宿标准是多少？", "reason": "partial",
+            "status": "open", "cluster_id": "c1"},
+}
+
+
 @pytest.fixture()
 def backend(monkeypatch):
     state = {
@@ -135,6 +147,8 @@ def backend(monkeypatch):
     monkeypatch.setattr(EvoKBClient, "reject_experience", reject_experience)
     monkeypatch.setattr(EvoKBClient, "confirm_experience", confirm_experience)
     monkeypatch.setattr(EvoKBClient, "deprecate_experience", deprecate_experience)
+    monkeypatch.setattr(EvoKBClient, "get_experience_trace",
+                        lambda self, eid: state.get("trace") or TRACE)
     monkeypatch.delenv("EVOKB_API_URL", raising=False)
     return state
 
@@ -427,3 +441,44 @@ def test_backend_error_on_list_is_shown(backend):
     at = run_page()
     assert not at.exception
     assert any("连不上后端" in e.value for e in at.error)
+
+
+# ---------- 证据链（Day 38） ----------
+
+
+def test_trace_timeline_renders_status_changes(backend):
+    """生命周期时间线：谁、何时、把状态从什么改成了什么，以及关联缺口。"""
+    at = run_page()
+    assert not at.exception
+
+    markdown = " ".join(m.value for m in at.markdown)
+    captions = " ".join(c.value for c in at.caption)
+    labels = " ".join(e.label for e in at.expander)
+    assert "证据链" in labels               # 折叠栏标题
+    assert "人工确认通过" in markdown          # trigger 中文化
+    assert "candidate → verified" in markdown   # 状态迁移
+    assert "alice" in captions                  # 操作人
+    assert "一线城市住宿标准是多少" in markdown  # 关联缺口的问题
+
+
+def test_trace_without_timeline_explains_why(backend):
+    """新建候选时间线为空：要说明「创建不是迁移」，别让人以为坏了。"""
+    backend["trace"] = {
+        "packet": PACKET, "timeline": [], "gap": None,
+    }
+    at = run_page()
+    assert not at.exception
+    captions = " ".join(c.value for c in at.caption)
+    assert "还没有状态变更" in captions
+    assert "没有关联缺口" in captions
+
+
+def test_trace_failure_does_not_break_the_page(backend, monkeypatch):
+    """证据链是辅助信息：拉不到就降级成一行 caption，不能把审核台搞崩。"""
+    def boom(self, eid):
+        raise ApiError("后端返回 500：trace 挂了")
+
+    monkeypatch.setattr(EvoKBClient, "get_experience_trace", boom)
+    at = run_page()
+    assert not at.exception
+    assert any("证据链加载失败" in c.value for c in at.caption)

@@ -115,6 +115,10 @@ class EvoKBClient:
     def get_experience(self, experience_id: str) -> Dict[str, Any]:
         return self._request("GET", f"/api/experiences/{experience_id}")
 
+    def get_experience_trace(self, experience_id: str) -> Dict[str, Any]:
+        """证据链：审核包 + 状态变更时间线 + 关联缺口（Day 19 接口）。"""
+        return self._request("GET", f"/api/experiences/{experience_id}/trace")
+
     def approve_experience(self, experience_id: str, operator: str) -> Dict[str, Any]:
         return self._request(
             "POST", f"/api/experiences/{experience_id}/approve",

@@ -120,6 +120,24 @@ def _cumulative_gaps(rounds: List[dict]) -> List[int]:
     return out
 
 
+def retrieval_stats(group: str) -> Optional[dict]:
+    """检索指标（Day 38，seed=42，各 run 目录独立跑）。仅 answerable + outdated。"""
+    payload = _read(RESULTS / f"retrieval_{group}_s42.json")
+    if not payload:
+        return None
+    s = payload["summary"]
+    return {
+        "k": s["k"],
+        "labeled": s["labeled"],
+        "targets": s["targets_total"],
+        "coverage": s["label_coverage"],
+        "recall": s["overall"]["recall"],
+        "mrr": s["overall"]["mrr"],
+        "ndcg": s["overall"]["ndcg"],
+        "by_type": {cat: s["by_type"][cat] for cat in s["by_type"]},
+    }
+
+
 def build() -> dict:
     runs = {g: [r for seed in SEEDS[g] if (r := run_stats(g, seed))] for g in GROUPS}
 
@@ -215,6 +233,7 @@ def build() -> dict:
         "review_reduction": review_reduction,
         "prereview_heldout": PREREVIEW_HELDOUT,
         "faithfulness": faithfulness,
+        "retrieval": {g: r for g in GROUPS if (r := retrieval_stats(g))},
     }
 
 
@@ -236,6 +255,12 @@ def print_table(data: dict) -> None:
     print(f"\nC 组预审分布：block {r['block']} / flag {r['flag']} / pass {r['pass']}"
           f"（共 {r['candidates']} 条）→ 人工审核量减少率 {r['block_rate']:.1%}"
           f"（95%CI {r['block_rate_ci95'][0]:.0%}–{r['block_rate_ci95'][1]:.0%}）")
+
+    if data.get("retrieval"):
+        print(f"\n{'组':<8}{'Recall@k':>10}{'MRR':>8}{'NDCG@k':>9}{'标注覆盖':>9}")
+        for group, ret in data["retrieval"].items():
+            print(f"{group:<8}{ret['recall']:>10.3f}{ret['mrr']:>8.3f}"
+                  f"{ret['ndcg']:>9.3f}{ret['coverage']:>9.0%}")
 
 
 def main(argv=None) -> int:

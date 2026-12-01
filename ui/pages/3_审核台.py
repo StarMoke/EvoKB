@@ -38,6 +38,67 @@ if _flash:
     _kind, _message = _flash
     {"success": st.success, "warning": st.warning, "error": st.error}[_kind](_message)
 
+TRIGGER_VIEW = {
+    "manual_review": "✅ 人工确认通过",
+    "reject": "⛔ 人工驳回",
+    "document_update": "📄 文档更新触发",
+    "manual_deprecate": "🗑 人工设为过时",
+    "system": "♻️ 回灌流程自动处理",
+}
+
+
+def render_trace(client, experience_id: str) -> None:
+    """证据链（Day 19 的 `/trace`）：跨天、跨人的状态变更时间线。
+
+    与「工具调用轨迹」的区别：这里每一行都是一次**人的决定**或**文档变化**，
+    时间跳度以天计；它对应设计文档 §3.2「流程 vs 生命周期」里的生命周期那一半。
+    新建候选的时间线是空的（创建不是迁移，Day 16 约定）。
+    """
+    try:
+        trace = client.get_experience_trace(experience_id)
+    except ApiError as e:
+        st.caption(f"证据链加载失败：{e}")
+        return
+
+    packet = trace.get("packet") or {}
+    timeline = trace.get("timeline") or []
+    gap = trace.get("gap")
+    created_at = str(packet.get("created_at") or "")[:19].replace("T", " ")
+
+    with st.expander(f"🧬 证据链（生命周期时间线·{len(timeline)} 次变更）", expanded=False):
+        if not timeline:
+            st.caption(
+                f"创建于 {created_at or '未知时间'}｜还没有状态变更——审核通过/驳回后会在这里出现。"
+            )
+        for event in timeline:
+            icon = TRIGGER_VIEW.get(event.get("trigger") or "", "• 状态变更")
+            when = str(event.get("created_at") or "")[:19].replace("T", " ")
+            st.markdown(
+                f"{icon}  `{event.get('from_status')} → {event.get('to_status')}`"
+            )
+            st.caption(
+                f"{when}｜操作人：{event.get('operator') or '未知'}"
+                f"｜触发：{event.get('trigger') or '未知'}"
+            )
+
+        st.markdown("**关联缺口**")
+        if not gap:
+            st.caption("这条候选没有关联缺口（从管理员补充进入，或纠正的是一条被判完整的回答）。")
+        elif gap.get("missing"):
+            st.caption("关联的缺口记录已不存在。")
+        else:
+            st.markdown(f"- 问题：{to_markdown(gap.get('question') or '')}")
+            st.caption(
+                f"原因 {gap.get('reason') or '未知'}｜状态 {gap.get('status') or '未知'}"
+                f"｜簇 {str(gap.get('cluster_id') or '')[:8]}"
+            )
+
+        st.caption(
+            "提示：时间线是跨天的生命周期（谁在何时把状态改成了什么）；"
+            "单次问答的执行路径看「关联文档片段」和「预审理由」。"
+        )
+
+
 def render_pending_review(client, kb_id: str, operator: str, limit: int) -> None:
     """待复核经验（Day 29）：文档改版后「依据的片段变了」的 Verified 经验。
 
@@ -99,6 +160,8 @@ def render_pending_review(client, kb_id: str, operator: str, limit: int) -> None
             )
             with st.expander(title):
                 st.markdown("> " + to_markdown(chunk.get("content", "")))
+
+    render_trace(client, selected)
 
     left, right = st.columns(2)
     with left:
@@ -312,6 +375,8 @@ def render_packet(packet: dict) -> None:
                     st.markdown("> " + to_markdown(chunk.get("content", "")))
 
 render_packet(packet)
+
+render_trace(client, selected)
 
 st.divider()
 

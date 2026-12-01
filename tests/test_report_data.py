@@ -87,6 +87,19 @@ def test_prereview_constants_are_documented():
     assert pre["missing_error"]["block"] == 0  # 缺口类拦不住是设计边界
 
 
+def test_retrieval_metrics_present_and_sane():
+    """Day 38 检索指标：5 组都有、标注覆盖 100%、回灌后用 MRR 下降。"""
+    data = build()["retrieval"]
+    assert set(data) == set(GROUPS)
+    for group, entry in data.items():
+        assert entry["coverage"] == 1.0, group
+        assert 0 <= entry["recall"] <= 1 and 0 <= entry["ndcg"] <= 1
+    assert data["A"]["recall"] == 1.0
+    # 经验入厍会挤占 top-k：D（错误经验）的排序应差于 A
+    assert data["D"]["mrr"] < data["A"]["mrr"]
+    assert data["C-auto"]["mrr"] <= data["B"]["mrr"]
+
+
 def test_faithfulness_covers_every_group():
     faith = build()["faithfulness"]
     assert set(faith) == set(GROUPS)
