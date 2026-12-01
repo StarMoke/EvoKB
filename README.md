@@ -196,6 +196,36 @@ RAGAS 分只用于排序（缺口类没有可对照上下文，faithfulness 天�
 
 ---
 
+## 当 MCP 工具用（Claude Desktop / Cursor / Cline）
+
+知识库不仅是个网页，也能被 Agent 直接调用：
+
+```powershell
+uv run uvicorn app.main:app --port 8000    # 后端先开着
+```
+
+客户端配置里写一行启动命令即可（**不需要部署**）：
+
+```json
+{
+  "mcpServers": {
+    "evokb": {
+      "command": "uv",
+      "args": ["run", "python", "-m", "app.mcp_server"],
+      "cwd": "D:/evokb",
+      "env": { "EVOKB_API_URL": "http://127.0.0.1:8000" }
+    }
+  }
+}
+```
+
+暴露 4 个工具：`list_knowledge_bases` / `ask_knowledge_base` / `list_knowledge_gaps` /
+`get_experience_trace`。**故意不放 approve/reject/delete**——单机 MVP 没有鉴权，
+把改状态的能力交给任意 Agent 是不负责任的。
+完整配置（Claude Desktop / Cursor / Cline）与限制见 [`docs/mcp.md`](docs/mcp.md)。
+
+---
+
 ## 项目结构
 
 ```text
@@ -205,7 +235,7 @@ alembic/        数据库迁移（9 张表）
 data/           虚构企业语料（ingest / heldout / v2）、问题集、带标签的纠正数据集
 experiments/    五组对照实验框架、判分口径、数据汇总、报告与图表
 scripts/        技术验证 spike、验收脚本、演示库准备
-docs/           ADR、每日 devlog、面试稿、演示录制脚本
+docs/           ADR、每日 devlog、面试稿、演示录制脚本、MCP 接入说明
 tests/          775 条测试（存储隔离到临时目录）
 ```
 
