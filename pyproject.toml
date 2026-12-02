@@ -28,6 +28,10 @@ dependencies = [
     "sentence-transformers>=6.3.0",
     "sqlalchemy>=2.1.8",
     "streamlit>=1.67.0",
+    # 显式声明 torch：sentence-transformers 会间接拉它，但不显式声明就无法指定索引源。
+    # 本项目全程 CPU 推理（嵌入模型 bge-small-zh 仅 95MB），默认从 PyPI 拉会带上
+    # CUDA 依赖（nvidia-cublas/cudnn/nvrtc… 共 2–3GB），Docker 镜像涨到 5GB。
+    "torch>=2.15.0",
     "uvicorn>=0.54.0",
 ]
 
@@ -40,6 +44,16 @@ dev = [
 [tool.uv]
 # 这是应用不是可安装的库：不打包、不安装成包（原来的 src/evokb 是 uv init 的 hello world 空壳）
 package = false
+
+# torch 只从 CPU 索引取：镜像体积从 ~5GB 降到 ~1.5GB，构建快 5–10 倍。
+# explicit = true 表示这个索引**只**用于 torch，其他包仍走 PYPI / UV_DEFAULT_INDEX。
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
 
 [tool.ruff]
 line-length = 100

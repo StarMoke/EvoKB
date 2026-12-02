@@ -1,0 +1,65 @@
+# EvoKB：API + Streamlit UI 两个服务，共用一个镜像
+#
+# 用法：
+#   docker compose build
+#   docker compose up -d
+#   docker compose logs -f api
+#   打开 http://127.0.0.1:8501
+#
+# 首次启动是空库，需要先入库语料：
+#   docker compose exec api uv run python scripts/upload_corpus.py
+
+services:
+  api:
+    build: .
+    container_name: evokb-api
+    ports:
+      - "8000:8000"
+    env_file: .env                 # LLM_API_KEY 等从宿主机 .env 注入，不进镜像
+    environment:
+      # 注意 4 个斜杠：sqlite:/// + 绝对路径 /data/evokb.db
+      # 写成 3 个会变相对路径，容器重启后数据就"没了"
+      DATABASE_URL: sqlite:////data/evokb.db
+      CHROMA_PATH: /data/chroma
+      UPLOAD_DIR: /data/uploads
+      LLM_CACHE_PATH: /data/llm_cache.db
+      HF_HUB_OFFLINE: "1"          # 模型已在镜像里，别联网
+      PRELOAD_MODELS: "true"
+      PYTHONUTF8: "1"
+    volumes:
+      - ./data-docker:/data
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/health')"
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 120s           # 冷加载嵌入模型约 40-50 秒，给足余量
+    restart: unless-stopped
+
+  ui:
+    build: .
+    container_name: evokb-ui
+    ports:
+      - "8501:8501"
+    command:
+      - uv
+      - run
+      - --no-dev
+      - streamlit
+      - run
+      - ui/app.py
+      - --server.address
+      - 0.0.0.0
+      - --server.port
+      - "8501"
+    environment:
+      EVOKB_API_URL: http://api:8000   # 容器间用服务名，不能用 localhost
+      PYTHONUTF8: "1"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped

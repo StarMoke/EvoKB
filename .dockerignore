@@ -1,0 +1,31 @@
+# 构建上下文排除项：不排的话会把 2GB 的 .venv、真实数据库、向量库一起塞进镜像
+.git
+.gitignore
+.venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.ruff_cache
+.idea
+.vscode
+
+# 密钥：绝不进镜像（用 compose 的 env_file 注入）
+.env
+
+# 运行时产物
+*.log
+evokb.db
+evokb.db.bak*
+chroma_data/
+uploads/
+.cache/
+data-docker/
+
+# 实验产物（体积大且与运行无关）
+experiments/runs/
+experiments/results/
+
+# 文档不进镜像（容器里用不到）
+docs/
+*.md
+!data/questions/README.md
