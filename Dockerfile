@@ -16,21 +16,25 @@ ENV PYTHONUNBUFFERED=1 \
     UV_LINK_MODE=copy \
     UV_PROJECT_ENVIRONMENT=/app/.venv \
     UV_DEFAULT_INDEX=https://pypi.tuna.tsinghua.edu.cn/simple \
+    UV_HTTP_TIMEOUT=180 \
+    UV_CONCURRENT_DOWNLOADS=8 \
     HF_HOME=/app/.hf
 
 WORKDIR /app
 
 # ── 层 1：依赖 ────────────────────────────────────────────────
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project
+# rm -rf 缓存：uv 默认把下载的 wheel 也留在 /root/.cache（本例 1.9GB），
+# 镜像里不需要——需要时能从索引重新下。不删的话镜像从 ~4GB 涨到 6GB。
+RUN uv sync --frozen --no-dev --no-install-project && rm -rf /root/.cache/uv
 
-# ── 层 2：预下载嵌入模型（默认 BAAI/bge-small-zh-v1.5，约 95MB）──
-# 构建期需要能访问 huggingface.co；如果下载失败，可在 build 时通过
-# --build-arg HF_ENDPOINT=https://hf-mirror.com 换镜像站
-ARG HF_ENDPOINT=https://huggingface.co
-RUN HF_ENDPOINT=${HF_ENDPOINT} uv run --no-dev python -c "\
-from sentence_transformers import SentenceTransformer; \
-SentenceTransformer('BAAI/bge-small-zh-v1.5')"
+# ── 层 2：烤入嵌入模型（构建期不联网）──────────────────────
+# 为什么不用 RUN 下载：容器内访问 huggingface.co 不稳定，hf-mirror 对匿名请求返 403。
+# 改为在本地用 SentenceTransformer.save() 导出实体文件（.model/bge-small-zh-v1.5，约 92MB），
+# 再 COPY 进镜像。好处：构建完全离线、可重复、不会因网络问题失败。
+# 更新模型：本地重新 save 一次，再重建镜像。
+COPY .model/bge-small-zh-v1.5 /app/models/bge-small-zh-v1.5
+ENV EMBEDDING_MODEL=/app/models/bge-small-zh-v1.5
 
 # ── 层 3：代码与数据 ────────────────────────────────────────
 COPY app ./app
@@ -39,7 +43,7 @@ COPY alembic ./alembic
 COPY alembic.ini ./
 COPY scripts ./scripts
 COPY data ./data
-RUN uv sync --frozen --no-dev
+RUN uv sync --frozen --no-dev && rm -rf /root/.cache/uv
 
 EXPOSE 8000
 CMD ["uv", "run", "--no-dev", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

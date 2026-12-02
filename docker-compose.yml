@@ -26,6 +26,9 @@ services:
       HF_HUB_OFFLINE: "1"          # 模型已在镜像里，别联网
       PRELOAD_MODELS: "true"
       PYTHONUTF8: "1"
+      # 必须在这里覆盖：env_file 里 .env 的 EMBEDDING_MODEL 优先级高于 Dockerfile 的 ENV，
+      # 不覆盖的话容器会去找 BAAI/... 然后尝试联网（必然失败）
+      EMBEDDING_MODEL: /app/models/bge-small-zh-v1.5
     volumes:
       - ./data-docker:/data
     healthcheck:

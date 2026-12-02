@@ -45,12 +45,20 @@ dev = [
 # 这是应用不是可安装的库：不打包、不安装成包（原来的 src/evokb 是 uv init 的 hello world 空壳）
 package = false
 
-# torch 只从 CPU 索引取：镜像体积从 ~5GB 降到 ~1.5GB，构建快 5–10 倍。
-# explicit = true 表示这个索引**只**用于 torch，其他包仍走 PYPI / UV_DEFAULT_INDEX。
+# torch 只从 CPU 索引取：镜像体积从 ~5GB 降到 ~3.5GB，构建快 5–10 倍。
+# explicit = true 表示这个索引**只**用于 torch。
 [[tool.uv.index]]
 name = "pytorch-cpu"
 url = "https://download.pytorch.org/whl/cpu"
 explicit = true
+
+# 默认索引用清华源：不固定的的话，每次 `uv run` 都会自动 relock 并把
+# 所有 URL 写回 files.pythonhosted.org（国内下载易超时，见 Day 44 Docker 化）。
+# default = true 只影响包的“从哪取”，不改变版本选择。
+[[tool.uv.index]]
+name = "tsinghua"
+url = "https://pypi.tuna.tsinghua.edu.cn/simple"
+default = true
 
 [tool.uv.sources]
 torch = { index = "pytorch-cpu" }

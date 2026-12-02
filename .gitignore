@@ -46,3 +46,9 @@ experiments/runs/**/review_queue.json
 
 # 提交信息草稿（临时文件，别进仓库）
 experiments/logs/*.txt
+
+# 导出给 Docker 的嵌入模型（约 92MB，不进版本库）
+.model/
+
+# Docker 容器的持久化数据（SQLite/Chroma/缓存）
+data-docker/
