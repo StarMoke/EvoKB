@@ -1,5 +1,10 @@
 # EvoKB · 会自我进化的企业知识库
 
+[![CI](https://github.com/StarMoke/EvoKB/actions/workflows/ci.yml/badge.svg)](https://github.com/StarMoke/EvoKB/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.13-blue)
+![Tests](https://img.shields.io/badge/tests-838-brightgreen)
+![License](https://img.shields.io/badge/license-MIT-blue)
+
 给企业知识库加一个「经验进化闭环」：RAG 答不上、答错的，在有**可信来源**时沉淀成候选知识，
 经**自动预审 + 人工确认**后回灌，让知识库越用越准、越用越全，并且**可量化地防止错误知识污染**。
 
